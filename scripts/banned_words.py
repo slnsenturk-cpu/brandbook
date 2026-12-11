@@ -5,6 +5,9 @@
   banned_words.py --words "revolutionary" "game-changing" --dash <files...>
 
 Reads voice.words.never from brand.json (strings, or {"word": ..., "why": ...}).
+Approved wording is never flagged: any phrase in voice.publishedClaims, voice.lines,
+voice.tagline, voice.signatures or voice.approvedLines is masked before matching,
+so a never-word such as "zero water" does not catch an approved "Zero water waste".
 --dash also flags em dashes. Matches are ignored inside elements marked as
 allowed quotations: any element with data-allow-banned (the never list itself,
 wrong-use captions, conflict entries). Exit 1 when anything is found.
@@ -38,13 +41,36 @@ class Visible(HTMLParser):
             self.chunks.append((self.getpos()[0], data))
 
 
+def strings(x):
+    if isinstance(x, str):
+        yield x
+    elif isinstance(x, dict):
+        for v in x.values():
+            yield from strings(v)
+    elif isinstance(x, list):
+        for v in x:
+            yield from strings(v)
+
+
+def approved_from_brand(path):
+    v = json.load(open(path, encoding='utf-8')).get('voice', {})
+    phrases = set()
+    for k in ('publishedClaims', 'lines', 'tagline', 'supporting', 'signatures', 'approvedLines', 'water'):
+        for s in strings(v.get(k)):
+            for part in re.split(r'[.\u201c\u201d"]+', s):
+                part = part.strip()
+                if 3 <= len(part.split()) <= 12:
+                    phrases.add(part)
+    return sorted(phrases, key=len, reverse=True)
+
+
 def words_from_brand(path):
     d = json.load(open(path, encoding='utf-8'))
     never = d.get('voice', {}).get('words', {}).get('never', [])
     return [w['word'] if isinstance(w, dict) else w for w in never]
 
 
-def scan(path, words, dash):
+def scan(path, words, dash, approved=()):
     text = open(path, encoding='utf-8', errors='replace').read()
     if path.lower().endswith(('.html', '.htm')):
         p = Visible()
@@ -54,7 +80,10 @@ def scan(path, words, dash):
         chunks = [(i + 1, line) for i, line in enumerate(text.splitlines())]
     hits = []
     pats = [(w, re.compile(r'(?<![\w-])' + re.escape(w) + r'(?![\w-])', re.I)) for w in words]
+    masks = [re.compile(re.escape(a), re.I) for a in approved]
     for line, chunk in chunks:
+        for rx in masks:
+            chunk = rx.sub(lambda m: '\u2591' * len(m.group()), chunk)
         for w, rx in pats:
             for m in rx.finditer(chunk):
                 ctx = chunk[max(0, m.start() - 30):m.end() + 30].replace('\n', ' ').strip()
@@ -75,7 +104,8 @@ def main():
     words = list(a.words) + (words_from_brand(a.brand) if a.brand else [])
     if not words and not a.dash:
         ap.error('no words given: use --brand brand.json, --words or --dash')
-    hits = [h for f in a.files for h in scan(f, words, a.dash)]
+    approved = approved_from_brand(a.brand) if a.brand else []
+    hits = [h for f in a.files for h in scan(f, words, a.dash, approved)]
     for f, line, w, ctx in hits:
         print(f'{f}:{line}  "{w}"  ...{html.unescape(ctx)}...')
     print(f'{len(hits)} found in {len(a.files)} files')

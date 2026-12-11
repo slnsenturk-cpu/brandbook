@@ -18,7 +18,7 @@ Ask for, in this order of importance:
 
 ## 2. Measure the logo
 
-Run `python scripts/logo_inspect.py <logo-folder> --json brand-logo.json` and read the result. It reports, for every SVG:
+Run `python scripts/logo_inspect.py <logo-folder> --measure --json brand-logo.json` and read the result. It reports, for every SVG:
 
 - viewBox, rendered bounding box and aspect ratio;
 - every fill and stroke color used, with how often it appears;

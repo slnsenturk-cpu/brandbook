@@ -7,7 +7,7 @@ It does two jobs:
 1. **Build.** You have a logo. The skill measures it, agrees the decisions with you, and builds a full brand guideline around it: 13 chapters in four parts, as a live HTML book and a PDF, with every rule stated as a number or a named file.
 2. **Audit.** An agency delivered your guideline. The skill reads every page, checks the book against the files it came with and against its own rules, and gives you one PDF holding three things: a scored report, every finding shown on the page it is about, and a polite revision list you can send to the agency.
 
-Both modes share one set of standards, so the book the skill builds passes its own audit.
+Both modes share one set of standards, and Build ends by auditing its own book, so what it delivers has already passed the audit a client would run.
 
 It can also generate the book's imagery: example photos for the image rules, real examples of the imagery the brand never uses, and mockup scenes. The logo is never generated; it is placed from its source files in perspective, and every generated image is labeled as generated.
 
@@ -34,11 +34,13 @@ brandbook/
 │   └── audit/outputs.md         templates for the report, findings and revision request
 ├── scripts/
 │   ├── contrast.py              WCAG ratio and APCA Lc, for a pair or a whole palette
-│   ├── logo_inspect.py          viewBox, colors, live text, raster inside, whole-pixel sizes
+│   ├── logo_inspect.py          viewBox, colors, live text, raster inside, whole-pixel sizes; --measure: gap and mark size, dark vs light
 │   ├── checksums.py             proves the logo files were never edited
 │   ├── banned_words.py          words the brand never uses, and em dashes
 │   ├── layout_check.py          the composition rules on rendered pages (Playwright)
 │   ├── pdf_pages.py             splits a delivered PDF into page images and text
+│   ├── system_check.py          every rendered size, weight, spacing, duration and color against the tokens
+│   ├── claims_check.py          every figure and status in example copy and mockups against what is published
 │   ├── audit_pdf.py             the audit as one PDF: every finding beside its page, the problem outlined
 │   ├── share_package.py         zips the HTML book with every file it uses, then opens it to prove nothing is missing
 │   ├── image_gen.py             generates images with OpenAI or Gemini, or writes the prompts
@@ -74,6 +76,9 @@ python scripts/checksums.py verify logo/source
 python scripts/banned_words.py --brand brand.json --dash guidelines.html
 python scripts/layout_check.py guidelines.html --widths 1280 1440 1920
 python scripts/pdf_pages.py guideline.pdf --out audit/pages
+python scripts/system_check.py guidelines.html --tokens tokens.css --brand brand.json
+python scripts/claims_check.py guidelines.html --brand brand.json
+python scripts/audit_pdf.py audit/ --out audit.pdf
 python scripts/share_package.py guidelines.html --out guidelines-share.zip
 python scripts/image_gen.py plan imagery/jobs.json
 python scripts/image_gen.py run imagery/jobs.json --out imagery/generated --yes

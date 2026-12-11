@@ -38,7 +38,13 @@ python scripts/checksums.py verify logo/source
 python scripts/contrast.py --matrix-from brand.json
 python scripts/banned_words.py --brand brand.json guidelines.html
 python scripts/layout_check.py guidelines.html --widths 1280 1440 1920 --brand brand.json
+python scripts/system_check.py guidelines.html --tokens tokens.css --brand brand.json
+python scripts/claims_check.py guidelines.html --brand brand.json
 ```
+
+Mark example copy in the book's pages with `data-copy` so `claims_check.py` reads it; it reads every embedded mockup whole, menus and hidden panels included. Copy that is knowingly not yet published carries `data-placeholder` and a visible PLACEHOLDER label. A value used outside the system on purpose (a wrong-use demo, a reproduced third-party page) sits inside `data-off-system`.
+
+Before delivery, audit the finished book with Mode 2 and build the audit PDF. Deliver only when no blocker or major is left open without the person's decision.
 
 Write each report to `check/`. A failing check is fixed before showing work, unless the fix would change wording or a brand decision; then stop and ask, and list it in the report as open.
 

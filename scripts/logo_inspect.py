@@ -6,7 +6,7 @@ fill and stroke colors used, and warnings that matter for a brand book:
 embedded raster images, live <text> (fonts not outlined), transforms on the
 root group, strokes that will scale, and missing viewBox.
 
-  logo_inspect.py <folder-or-file> [--json out.json] [--heights 16 24 32 40 48 60 72]
+  logo_inspect.py <folder-or-file> [--json out.json] [--heights 16 24 32 40 48 60 72] [--measure]
 
 --heights prints, for each whole-pixel height, the width the logo renders at
 and the nearest whole-pixel height whose width is also a whole pixel, so the
@@ -75,11 +75,87 @@ def inspect(path, heights):
     return out
 
 
+def render_alpha(path, height=600):
+    from playwright.sync_api import sync_playwright
+    import numpy as np, io
+    from PIL import Image
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        pg = b.new_page(viewport={'width': 6000, 'height': height + 20})
+        import tempfile
+        tmp = tempfile.NamedTemporaryFile('w', suffix='.html', delete=False)
+        tmp.write(f'<html><body style="margin:0;background:transparent"><img id="l" src="file://{os.path.abspath(path)}" style="height:{height}px;width:auto;display:block"></body></html>')
+        tmp.close()
+        pg.goto('file://' + tmp.name)
+        pg.wait_for_function('document.getElementById("l").complete && document.getElementById("l").naturalWidth > 0')
+        png = pg.locator('#l').screenshot(omit_background=True)
+        b.close()
+        os.unlink(tmp.name)
+    im = Image.open(io.BytesIO(png)).convert('RGBA')
+    return np.array(im)[:, :, 3] > 40
+
+
+def runs(profile):
+    """(start, end) of consecutive True runs."""
+    out, start = [], None
+    for i, v in enumerate(list(profile) + [False]):
+        if v and start is None:
+            start = i
+        elif not v and start is not None:
+            out.append((start, i))
+            start = None
+    return out
+
+
+def measure(path):
+    import numpy as np
+    a = render_alpha(path)
+    ys, xs = np.where(a)
+    if not len(xs):
+        return None
+    a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    h, w = a.shape
+    horizontal = w > h * 1.6
+    prof = a.any(axis=0) if horizontal else a.any(axis=1)
+    parts = runs(prof)
+    if len(parts) < 2:
+        return {'form': 'single', 'w_h': round(w / h, 3)}
+    gaps = [(parts[i + 1][0] - parts[i][1], i) for i in range(len(parts) - 1)]
+    g, i = max(gaps)
+    first = a[:, :parts[i][1]] if horizontal else a[:parts[i][1], :]
+    second = a[:, parts[i + 1][0]:] if horizontal else a[parts[i + 1][0]:, :]
+    def ink_h(m):
+        r = np.where(m.any(axis=1))[0]
+        return (r.max() - r.min() + 1) if len(r) else 0
+    letters = ink_h(second) if horizontal else ink_h(second)
+    mark = ink_h(first)
+    return {'form': 'horizontal' if horizontal else 'stacked', 'w_h': round(w / h, 3),
+            'gap_over_letters': round(float(g / letters), 3) if letters else None,
+            'mark_over_letters': round(float(mark / letters), 3) if letters else None}
+
+
+def compare(measured):
+    import collections
+    groups = collections.defaultdict(list)
+    for f, m in measured.items():
+        if m and m.get('form') != 'single':
+            key = re.sub(r'(?i)[-_ ]?(dark|white|whte|light|black)[-_ ]?(bg)?', '', os.path.basename(f))
+            groups[key].append((f, m))
+    warnings = []
+    for key, items in groups.items():
+        for field in ('gap_over_letters', 'mark_over_letters', 'w_h'):
+            vals = [m[field] for _, m in items if m.get(field)]
+            if len(vals) > 1 and (max(vals) - min(vals)) / max(vals) > 0.03:
+                warnings.append(f'{key}: {field} differs across grounds: ' + ', '.join(f'{os.path.basename(f)} {m[field]}' for f, m in items))
+    return warnings
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('target')
     ap.add_argument('--json')
     ap.add_argument('--heights', nargs='*', type=int, default=[16, 24, 32, 40, 48, 60, 72])
+    ap.add_argument('--measure', action='store_true', help='render and measure gap and mark size; compare grounds')
     a = ap.parse_args()
     files = []
     if os.path.isdir(a.target):
@@ -96,6 +172,11 @@ def main():
             others += [f for f in fs if f.lower().endswith(('.png', '.jpg', '.jpeg', '.pdf', '.eps', '.ai'))]
     results = [inspect(f, a.heights) for f in files]
     report = {'svg_files': results, 'other_files': sorted(others)}
+    if a.measure:
+        measured = {r['file']: measure(r['file']) for r in results}
+        for r in results:
+            r['measured'] = measured[r['file']]
+        report['ground_mismatches'] = compare(measured)
     if a.json:
         json.dump(report, open(a.json, 'w', encoding='utf-8'), indent=1)
     for r in results:
@@ -107,9 +188,13 @@ def main():
             print(f"  {s['height_px']:>4} px high -> {s['width_px']:>9} px wide{'' if s['whole'] else '   (not whole)'}")
         if r.get('whole_pixel_heights'):
             print(f"  heights with whole-pixel widths: {r['whole_pixel_heights'][:12]}")
+        if r.get('measured'):
+            print(f"  measured {r['measured']}")
         for w in r['warnings']:
             print(f"  ! {w}")
     print(f"\n{len(results)} SVG files; {len(others)} other logo files")
+    for w in report.get('ground_mismatches', []):
+        print(f"! {w}")
 
 
 if __name__ == '__main__':

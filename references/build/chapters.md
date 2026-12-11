@@ -47,6 +47,7 @@ The one page a new designer reads first: what the brand is for, in the organizat
   - Gradients and glows, if any, with their exact stops and where they are allowed.
   - Wrong use.
 - **Acceptance:** no pairing appears anywhere in the book that is not in the matrix; the logo colors are measured against their own grounds.
+- **Print values are part of the chapter, not an extra.** Every color carries CMYK and a Pantone (or the brand's ink system). Highly saturated screen colors (neon greens, electric blues) usually fall outside CMYK: say so on the page and name the Pantone or special ink that replaces them. If the values are not decided yet, the chapter is not accepted: list them in chapter 13 under Still needed, with who decides.
 
 ### 04 Typography
 
@@ -120,6 +121,7 @@ Real surfaces, built with the system, each shown whole.
 
 - **Must:** the website header (at top of page and after scrolling, dark and light) and hero; a presentation cover and one content slide; a social post and the social avatar; an email signature or a document header; one print item if the brand prints. Each annotated with the sizes and files it uses. Physical surfaces (poster, sign, card, packaging, screen in a room) may be shown as mockups: a generated empty scene with the real logo or layout placed by `scripts/place_logo.py`, labeled `MOCKUP · GENERATED SCENE` (see `imagery.md`).
 - **Acceptance:** every surface follows the logo's Which-form table and the header standard; nothing is cropped unless the crop is the point of the page.
+- **Mockups use only approved content.** Navigation labels, page structure and every line of copy come from the live site or from `voice` in `brand.json`. A figure, status or location that is not published is a placeholder, marked as one. `scripts/claims_check.py` reads the mockups whole, including menus and hidden panels.
 
 ### 13 Open items
 
