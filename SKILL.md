@@ -1,6 +1,6 @@
 ---
 name: brandbook
-description: Build a complete, verifiable brand guideline from a company's existing logo, or audit a brand guideline that an agency has delivered. Use it whenever someone has a logo and needs brand guidelines, a brand book, a design book or a visual identity system written around it, and whenever someone receives a brand guideline (PDF, Figma export, website) from an agency or designer and wants it reviewed, scored, checked against its own files, or turned into a revision list for the agency. Also use it to extend or repair an existing guideline chapter by chapter.
+description: Build a complete, verifiable brand guideline from a company's existing logo, or audit a brand guideline that an agency has delivered. Use it whenever someone has a logo and needs brand guidelines, a brand book, a design book or a visual identity system written around it, and whenever someone receives a brand guideline (PDF, Figma export, website) from an agency or designer and wants it reviewed, scored, checked against its own files, or turned into a revision list for the agency. Also use it to extend or repair an existing guideline chapter by chapter, and to generate the book's example imagery, wrong-use examples and mockups with the logo placed from its source files.
 ---
 
 # brandbook
@@ -28,7 +28,8 @@ These came out of real review rounds. Each one names the failure it prevents.
 6. **Contrast is measured, not judged.** Every text and control pairing the book introduces is measured with WCAG 2 contrast and with APCA (`scripts/contrast.py`). Report both. A pairing that passes WCAG but reads poorly (for example dark text on a mid-tone green) is flagged by APCA; tell the person, and let them decide.
 7. **Claims come from what is published.** Any factual claim the book uses as example copy (figures, certifications, locations, dates) must match what the organization publishes today, normally its live website. Read the live site yourself. Draft documents that disagree with the live site are recorded as conflicts, not silently followed. Never invent a figure to fill a layout.
 8. **Wrong use is shown, never only described.** Every chapter that has rules has a wrong-use page in one consistent template (see `references/standards.md`). Empty boxes with labels teach nothing.
-9. **Report what you could not verify.** Say plainly which checks ran, which did not, and why. Never describe a check as passed if it was not run.
+9. **Generated images are labeled and never carry the logo.** The skill can generate image-world examples, wrong-use examples and mockup scenes (`scripts/image_gen.py`), but the logo is always placed from its files (`scripts/place_logo.py`), never drawn by a model, and every generated image says so on the page. Generation spends the person's API credits: ask first.
+10. **Report what you could not verify.** Say plainly which checks ran, which did not, and why. Never describe a check as passed if it was not run.
 
 ## Mode 1 · Build
 
@@ -37,13 +38,14 @@ Read these, in order, when you start a build:
 1. `references/build/intake.md`: what to collect and measure before writing a single page. Start here.
 2. `references/build/chapters.md`: the 13 chapters in four parts, what each must contain, and when a chapter can be skipped.
 3. `references/standards.md`: the shared standards (wrong-use template, composition rules, tables, motion tokens, header standard, separators, imagery rule). Both modes use it.
-4. `references/build/production.md`: how the book is built (one `brand.json`, HTML pages from `assets/template/`, PDF export, the check loop) and how to deliver it.
+4. `references/build/imagery.md`: generating image-world examples, wrong-use examples and mockups, and placing the real logo on them. Read it before Image world (chapter 10) and In use (chapter 12).
+5. `references/build/production.md`: how the book is built (one `brand.json`, HTML pages from `assets/template/`, PDF export, the check loop) and how to deliver it.
 
 The working loop for a build:
 
 1. **Intake.** Collect the logo files and whatever else exists (strategy, existing site, fonts, colors). Run `scripts/logo_inspect.py` on the logo folder and `scripts/checksums.py create` on it. Write what you measured and what is missing into `brand.json` before designing anything.
 2. **Decide with the person, then build.** For anything that is a judgment (a palette extension, a type choice, a brand element derived from the logo), show two or three options visually and let the person pick. Do not apply a decision they have not seen. Decisions go into `brand.json` with their date and reason.
-3. **Build chapter by chapter.** Foundation first (it feeds everything else), then System, then Imagery and voice, then Application. After each chapter, run the checks.
+3. **Build chapter by chapter.** Foundation first (it feeds everything else), then System, then Imagery and voice, then Application. After each chapter, run the checks. For imagery, write the image jobs from the chapter's rules, run `scripts/image_gen.py plan`, tell the person the count and the service, and generate only after they agree; with no API key, hand them the prompts.
 4. **Check.** `scripts/layout_check.py` on the HTML, `scripts/contrast.py --matrix` on the palette, `scripts/banned_words.py` on all text, `scripts/checksums.py verify` on the logo folder. Fix failures before showing the work. Where a fix would change wording or a brand decision, stop and ask instead.
 5. **Show, then stop.** Send the person the pages that changed, the check results and the open questions. Stop for their review at the end of every round; do not chain rounds on your own.
 
@@ -67,6 +69,6 @@ The working loop for an audit:
 
 ## What this skill does not do
 
-- It does not design a logo. If there is no final logo, say so; a guideline built on a draft logo will be rebuilt.
+- It does not design a logo, and it never asks an image model to draw one. If there is no final logo, say so; a guideline built on a draft logo will be rebuilt.
 - It does not publish claims nobody has confirmed. Example copy uses the organization's published wording or is marked as a placeholder.
 - It does not judge brand strategy (positioning, naming, audience). It can note where the guideline and the stated strategy disagree.

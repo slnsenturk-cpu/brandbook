@@ -107,7 +107,9 @@ Stock or AI-generated imagery is never used as found. It becomes usable only whe
 
 Never used, however it is transformed, unless the brand states otherwise: flowing code, streams of 0s and 1s, glowing circuit boards, blue holograms, robot hands, a brain inside a network, neon server corridors, handshakes over a globe.
 
-Generated motion starts only from the brand's own product render or photo, shows the product, and invents nothing that contradicts the real object. Examples in the book come from openly licensed sources (CC0 or public domain) with their source recorded.
+Generated motion starts only from the brand's own product render or photo, shows the product, and invents nothing that contradicts the real object.
+
+**Generated images inside the book** are allowed for three uses only, each labeled on the page: image-world examples (`GENERATED · EXAMPLE`, standing in until real photography exists), wrong-use examples of the banned imagery (`GENERATED · WRONG USE`), and mockup scenes with the real logo placed on them (`MOCKUP · GENERATED SCENE`). A generated image never shows the logo, lettering, the organization's own product, site or people, or a real person. The logo is always placed from the source files with `scripts/place_logo.py`. Workflow and prompts: `build/imagery.md`. Examples not generated come from openly licensed sources (CC0 or public domain) with their source recorded.
 
 ## 11. Spelling and punctuation
 

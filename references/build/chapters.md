@@ -100,9 +100,10 @@ How areas are marked on a page and in an interface: frames, hairlines, corner de
   - One page per image type the brand uses (product, detail, material, place, people), each with real examples and the shooting or rendering rules (light, angle, crop, color treatment).
   - Portrait standard if people appear: identical framing, ground, light and treatment; current portraits sorted into "meets the standard" and "to be retaken" with the reason for each.
   - Reference photos that are not the brand's own are labeled "REFERENCE · NOT [BRAND]".
-  - The stock and generated imagery rule (see `../standards.md`), with a before-and-after example and a wrong-use page of real examples.
+  - The stock and generated imagery rule (see `../standards.md`), with a before-and-after example and a wrong-use page of real examples (openly licensed, or generated with `scripts/image_gen.py` and labeled `GENERATED · WRONG USE`).
+  - Where the brand has no photograph of a type yet, a generated example that follows the type's rules, labeled `GENERATED · EXAMPLE` and listed in chapter 13 under Still needed (see `imagery.md`).
   - A shot list for the first real shoot: subject, framing, where used, which current image it replaces.
-- **Acceptance:** every example is labeled; no image is presented as the brand's own if it is not.
+- **Acceptance:** every example is labeled; no image is presented as the brand's own if it is not; every generated image has its sidecar record and appears in `imagery.generated`.
 
 ### 11 Voice
 
@@ -117,7 +118,7 @@ How areas are marked on a page and in an interface: frames, hairlines, corner de
 
 Real surfaces, built with the system, each shown whole.
 
-- **Must:** the website header (at top of page and after scrolling, dark and light) and hero; a presentation cover and one content slide; a social post and the social avatar; an email signature or a document header; one print item if the brand prints. Each annotated with the sizes and files it uses.
+- **Must:** the website header (at top of page and after scrolling, dark and light) and hero; a presentation cover and one content slide; a social post and the social avatar; an email signature or a document header; one print item if the brand prints. Each annotated with the sizes and files it uses. Physical surfaces (poster, sign, card, packaging, screen in a room) may be shown as mockups: a generated empty scene with the real logo or layout placed by `scripts/place_logo.py`, labeled `MOCKUP · GENERATED SCENE` (see `imagery.md`).
 - **Acceptance:** every surface follows the logo's Which-form table and the header standard; nothing is cropped unless the crop is the point of the page.
 
 ### 13 Open items

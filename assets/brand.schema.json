@@ -3,101 +3,490 @@
   "title": "brand.json",
   "description": "Single source of every value in the brand book. Pages, tokens.css and the checks read it.",
   "type": "object",
-  "required": ["brand", "logo", "color", "type"],
+  "required": [
+    "brand",
+    "logo",
+    "color",
+    "type"
+  ],
   "properties": {
     "brand": {
       "type": "object",
-      "required": ["name"],
+      "required": [
+        "name"
+      ],
       "properties": {
-        "name": {"type": "string"},
-        "version": {"type": "string"},
-        "decisionOwners": {"type": "array", "items": {"type": "object", "properties": {"area": {"type": "string"}, "role": {"type": "string"}}}},
-        "liveSite": {"type": "string", "format": "uri"},
-        "spelling": {"type": "string", "description": "e.g. American English"}
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "decisionOwners": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "area": {
+                "type": "string"
+              },
+              "role": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "liveSite": {
+          "type": "string",
+          "format": "uri"
+        },
+        "spelling": {
+          "type": "string",
+          "description": "e.g. American English"
+        }
       }
     },
     "logo": {
       "type": "object",
-      "required": ["sourceFolder", "forms"],
+      "required": [
+        "sourceFolder",
+        "forms"
+      ],
       "properties": {
-        "sourceFolder": {"type": "string"},
-        "checksums": {"type": "string", "description": "path to CHECKSUMS.txt"},
-        "forms": {"type": "array", "items": {"type": "object", "required": ["name", "files"], "properties": {
-          "name": {"type": "string", "description": "lockup, logotype, logomark, emblem ..."},
-          "files": {"type": "array", "items": {"type": "string"}},
-          "use": {"type": "string", "description": "when this form is used"}
-        }}},
-        "clearSpace": {"type": "string", "description": "measurable, e.g. 1x mark height"},
-        "minimum": {"type": "object", "properties": {"px": {"type": "integer"}, "mm": {"type": "number"}, "testedOn": {"type": "string"}}},
-        "header": {"type": "object", "properties": {
-          "top": {"type": "object", "properties": {"barPx": {"type": "integer"}, "logoPx": {"type": "integer"}}},
-          "scrolled": {"type": "object", "properties": {"afterPx": {"type": "integer"}, "barPx": {"type": "integer"}, "logoPx": {"type": "integer"}}},
-          "mobile": {"type": "object", "properties": {"belowPx": {"type": "integer"}, "barPx": {"type": "integer"}, "logoPx": {"type": "integer"}}}
-        }},
-        "findings": {"type": "array", "items": {"type": "string"}}
+        "sourceFolder": {
+          "type": "string"
+        },
+        "checksums": {
+          "type": "string",
+          "description": "path to CHECKSUMS.txt"
+        },
+        "forms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "files"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "lockup, logotype, logomark, emblem ..."
+              },
+              "files": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "use": {
+                "type": "string",
+                "description": "when this form is used"
+              }
+            }
+          }
+        },
+        "clearSpace": {
+          "type": "string",
+          "description": "measurable, e.g. 1x mark height"
+        },
+        "minimum": {
+          "type": "object",
+          "properties": {
+            "px": {
+              "type": "integer"
+            },
+            "mm": {
+              "type": "number"
+            },
+            "testedOn": {
+              "type": "string"
+            }
+          }
+        },
+        "header": {
+          "type": "object",
+          "properties": {
+            "top": {
+              "type": "object",
+              "properties": {
+                "barPx": {
+                  "type": "integer"
+                },
+                "logoPx": {
+                  "type": "integer"
+                }
+              }
+            },
+            "scrolled": {
+              "type": "object",
+              "properties": {
+                "afterPx": {
+                  "type": "integer"
+                },
+                "barPx": {
+                  "type": "integer"
+                },
+                "logoPx": {
+                  "type": "integer"
+                }
+              }
+            },
+            "mobile": {
+              "type": "object",
+              "properties": {
+                "belowPx": {
+                  "type": "integer"
+                },
+                "barPx": {
+                  "type": "integer"
+                },
+                "logoPx": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       }
     },
     "color": {
       "type": "object",
-      "required": ["palette"],
+      "required": [
+        "palette"
+      ],
       "properties": {
-        "palette": {"type": "array", "items": {"type": "object", "required": ["name", "hex", "role"], "properties": {
-          "name": {"type": "string"},
-          "hex": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"},
-          "rgb": {"type": "string"},
-          "cmyk": {"type": "string"},
-          "pantone": {"type": "string"},
-          "role": {"type": "string", "description": "ground, text, accent, signal, line ..."},
-          "proportion": {"type": "number", "minimum": 0, "maximum": 100}
-        }}},
-        "guideOnly": {"type": "array", "items": {"type": "string"}, "description": "colors used only in the book itself, e.g. the wrong-use red"}
+        "palette": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "hex",
+              "role"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "hex": {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              },
+              "rgb": {
+                "type": "string"
+              },
+              "cmyk": {
+                "type": "string"
+              },
+              "pantone": {
+                "type": "string"
+              },
+              "role": {
+                "type": "string",
+                "description": "ground, text, accent, signal, line ..."
+              },
+              "proportion": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            }
+          }
+        },
+        "guideOnly": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "colors used only in the book itself, e.g. the wrong-use red"
+        }
       }
     },
     "type": {
       "type": "object",
       "properties": {
-        "faces": {"type": "array", "items": {"type": "object", "properties": {"name": {"type": "string"}, "role": {"type": "string"}, "license": {"type": "string"}, "source": {"type": "string"}}}},
-        "scale": {"type": "array", "items": {"type": "object", "required": ["name", "sizePx"], "properties": {
-          "name": {"type": "string"}, "sizePx": {"type": "number"}, "lineHeight": {"type": "number"}, "weight": {"type": "integer"}, "tracking": {"type": "string"}
-        }}}
+        "faces": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "role": {
+                "type": "string"
+              },
+              "license": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "scale": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "sizePx"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "sizePx": {
+                "type": "number"
+              },
+              "lineHeight": {
+                "type": "number"
+              },
+              "weight": {
+                "type": "integer"
+              },
+              "tracking": {
+                "type": "string"
+              }
+            }
+          }
+        }
       }
     },
     "layout": {
       "type": "object",
       "properties": {
-        "leadMaxLines": {"type": "integer", "default": 8},
-        "spacing": {"type": "object", "properties": {"labelToFigure": {"type": "integer"}, "figureToCaption": {"type": "integer"}, "blockToBlock": {"type": "integer"}}}
+        "leadMaxLines": {
+          "type": "integer",
+          "default": 8
+        },
+        "spacing": {
+          "type": "object",
+          "properties": {
+            "labelToFigure": {
+              "type": "integer"
+            },
+            "figureToCaption": {
+              "type": "integer"
+            },
+            "blockToBlock": {
+              "type": "integer"
+            }
+          }
+        }
       }
     },
     "motion": {
       "type": "object",
       "properties": {
-        "tokens": {"type": "object", "additionalProperties": {"type": "string"}},
-        "rules": {"type": "array", "items": {"type": "string"}}
+        "tokens": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       }
     },
     "imagery": {
       "type": "object",
       "properties": {
-        "types": {"type": "array", "items": {"type": "string"}},
-        "neverShow": {"type": "array", "items": {"type": "string"}},
-        "sources": {"type": "array", "items": {"type": "object", "properties": {"file": {"type": "string"}, "source": {"type": "string"}, "license": {"type": "string"}}}}
+        "types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "neverShow": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "file": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              },
+              "license": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "generated": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "file",
+              "use",
+              "model",
+              "prompt",
+              "date"
+            ],
+            "properties": {
+              "file": {
+                "type": "string"
+              },
+              "use": {
+                "enum": [
+                  "image-world",
+                  "wrong-use",
+                  "mockup-scene"
+                ]
+              },
+              "service": {
+                "type": "string"
+              },
+              "model": {
+                "type": "string"
+              },
+              "prompt": {
+                "type": "string"
+              },
+              "date": {
+                "type": "string",
+                "format": "date"
+              },
+              "replacedBy": {
+                "type": "string",
+                "description": "the real photo that replaces an image-world example"
+              }
+            }
+          }
+        }
       }
     },
     "voice": {
       "type": "object",
       "properties": {
-        "approvedLines": {"type": "array", "items": {"type": "string"}},
-        "publishedClaims": {"type": "array", "items": {"type": "object", "required": ["text", "page", "read"], "properties": {
-          "text": {"type": "string"}, "page": {"type": "string"}, "read": {"type": "string", "format": "date"}, "boundary": {"type": "string"}
-        }}},
-        "conflicts": {"type": "array", "items": {"type": "object", "properties": {"claim": {"type": "string"}, "sources": {"type": "array", "items": {"type": "string"}}, "status": {"type": "string"}}}},
-        "words": {"type": "object", "properties": {
-          "use": {"type": "array", "items": {"type": "string"}},
-          "never": {"type": "array", "items": {"oneOf": [{"type": "string"}, {"type": "object", "properties": {"word": {"type": "string"}, "why": {"type": "string"}}}]}}
-        }}
+        "approvedLines": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "publishedClaims": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "text",
+              "page",
+              "read"
+            ],
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "page": {
+                "type": "string"
+              },
+              "read": {
+                "type": "string",
+                "format": "date"
+              },
+              "boundary": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "conflicts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "claim": {
+                "type": "string"
+              },
+              "sources": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "status": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "words": {
+          "type": "object",
+          "properties": {
+            "use": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "never": {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "word": {
+                        "type": "string"
+                      },
+                      "why": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
       }
     },
-    "openItems": {"type": "array", "items": {"type": "object", "properties": {"kind": {"enum": ["site change", "conflict", "still needed", "decision pending"]}, "text": {"type": "string"}, "owner": {"type": "string"}}}}
+    "openItems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "site change",
+              "conflict",
+              "still needed",
+              "decision pending"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          }
+        }
+      }
+    }
   }
 }

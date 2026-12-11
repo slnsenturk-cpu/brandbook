@@ -9,6 +9,8 @@ It does two jobs:
 
 Both modes share one set of standards, so the book the skill builds passes its own audit.
 
+It can also generate the book's imagery: example photos for the image rules, real examples of the imagery the brand never uses, and mockup scenes. The logo is never generated; it is placed from its source files in perspective, and every generated image is labeled as generated.
+
 ## Why
 
 Most brand guidelines look finished and fail on first use. A minimum logo size that differs between dark and light. Clear space described as "generous". A logo in the book that does not match the delivered file. A wrong-use page with empty boxes. Contrast nobody measured. A "live" motion page that never moves.
@@ -25,6 +27,7 @@ brandbook/
 │   │                            wrong use, tables, contrast, motion, claims, imagery
 │   ├── build/intake.md          what to collect and measure before building
 │   ├── build/chapters.md        the 13 chapters, each with what it must contain and how it is accepted
+│   ├── build/imagery.md         generated examples, wrong-use images and mockups, with the real logo placed
 │   ├── build/production.md      files, page template, PDF export, the check loop
 │   ├── audit/process.md         how to read and measure a delivered book
 │   ├── audit/rubric.md          nine scored areas, 0 to 4, weighted to 100
@@ -35,7 +38,9 @@ brandbook/
 │   ├── checksums.py             proves the logo files were never edited
 │   ├── banned_words.py          words the brand never uses, and em dashes
 │   ├── layout_check.py          the composition rules on rendered pages (Playwright)
-│   └── pdf_pages.py             splits a delivered PDF into page images and text
+│   ├── pdf_pages.py             splits a delivered PDF into page images and text
+│   ├── image_gen.py             generates images with OpenAI or Gemini, or writes the prompts
+│   └── place_logo.py            places the real logo file on a mockup scene, in perspective
 └── assets/
     ├── template/                page.html and page.css with the data attributes the checks read
     └── brand.schema.json        the shape of brand.json, the single source of every value
@@ -47,6 +52,8 @@ brandbook/
 git clone https://github.com/slnsenturk-cpu/brandbook ~/.claude/skills/brandbook
 pip install playwright && python -m playwright install chromium   # for layout_check.py
 brew install poppler                                                # for pdf_pages.py (macOS)
+pip install opencv-python numpy                                     # for place_logo.py
+export OPENAI_API_KEY=...   # or GEMINI_API_KEY, optional: image generation
 ```
 
 Then, in Claude Code:
@@ -65,11 +72,14 @@ python scripts/checksums.py verify logo/source
 python scripts/banned_words.py --brand brand.json --dash guidelines.html
 python scripts/layout_check.py guidelines.html --widths 1280 1440 1920
 python scripts/pdf_pages.py guideline.pdf --out audit/pages
+python scripts/image_gen.py plan imagery/jobs.json
+python scripts/image_gen.py run imagery/jobs.json --out imagery/generated --yes
+python scripts/place_logo.py scene.png logo/source/lockup.svg --corners "x1,y1 x2,y2 x3,y3 x4,y4" --out mockup.png
 ```
 
 ## What it does not do
 
-It does not design a logo, judge a brand strategy, or invent claims. When something cannot be verified, it says so.
+It does not design a logo, ask an image model to draw one, judge a brand strategy, or invent claims. When something cannot be verified, it says so.
 
 ## License
 
