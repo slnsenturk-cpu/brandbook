@@ -64,7 +64,7 @@ The working loop for an audit:
 2. **Extract.** `scripts/pdf_pages.py` renders every page and extracts its text. `scripts/logo_inspect.py` measures the delivered logo files.
 3. **Read every page.** Look at each rendered page, not only the text. Record findings against the rubric as you go, each with its page number and evidence.
 4. **Measure.** Contrast of every stated pairing, stated sizes against the files, stated rules against the book's own pages.
-5. **Score and write the three outputs.** Scores must follow from the findings; a reader should be able to trace every point lost to a finding.
+5. **Score and write the three outputs, then the visual PDF.** Scores must follow from the findings; a reader should be able to trace every point lost to a finding. Then run `scripts/audit_pdf.py`: one PDF with the report, every finding beside the page it is about with the problem outlined, and the revision request. Hand the person the PDF first; the Markdown files are the source.
 6. **Separate taste from defects.** A finding is something the book gets wrong, leaves out, or contradicts. A preference is labeled as a preference and never costs points.
 
 ## What this skill does not do

@@ -1,6 +1,16 @@
 # Audit outputs
 
-Three files, each for a different reader. Write them in the client's language; write the revision list in the language the client uses with the agency.
+Three files, each for a different reader, and one PDF that carries all three for people who will not open Markdown. The PDF is the deliverable the person opens first.
+
+## The visual PDF (`audit.pdf`), always
+
+Every finding is shown, not only described: the reader sees the page the finding is about, with the problem outlined. Build it last:
+
+```bash
+python scripts/audit_pdf.py <audit-folder> --out audit.pdf
+```
+
+It lays out the report, then one card per finding (blockers first) with the page image, then the revision request. For the outline, add an eighth column `Region` to the findings table: the problem's box on the page image as `x,y,w,h` fractions of the page (for example `0.52,0.10,0.40,0.35`), read off the rendered page. Fill it for every finding that points at something visible; leave it empty for findings about files or missing content. Open the PDF and look at three cards before handing it over: the box must sit on the problem. Write them in the client's language; write the revision list in the language the client uses with the agency.
 
 ## 1. Scored report (`audit-report.md`), for the client's decision maker
 
@@ -40,9 +50,9 @@ Three files, each for a different reader. Write them in the client's language; w
 ```markdown
 # Findings by page
 
-| Page | Area | Severity | Finding | Evidence | Suggested fix |
-|---|---|---|---|---|---|
-| 12 | Logo integrity | Blocker | The green in the lockup is #2BB673; the SVG uses #1BC28A | logo.json, fill colors | Match the book to the files, or deliver corrected files |
+| # | Page | Area | Severity | Finding | Evidence | Suggested fix | Region |
+|---|---|---|---|---|---|---|---|
+| F-01 | 12 | Logo integrity | Blocker | The green in the lockup is #2BB673; the SVG uses #1BC28A | logo.json, fill colors | Match the book to the files, or deliver corrected files | 0.55,0.30,0.35,0.20 |
 
 ## Preferences (not scored)
 [Each labeled as a preference.]

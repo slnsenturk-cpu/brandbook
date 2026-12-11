@@ -5,7 +5,7 @@ A Claude Code skill for brand guidelines that hold up when someone actually uses
 It does two jobs:
 
 1. **Build.** You have a logo. The skill measures it, agrees the decisions with you, and builds a full brand guideline around it: 13 chapters in four parts, as a live HTML book and a PDF, with every rule stated as a number or a named file.
-2. **Audit.** An agency delivered your guideline. The skill reads every page, checks the book against the files it came with and against its own rules, and gives you three things: a scored report, a page-by-page finding list, and a polite revision list you can send to the agency.
+2. **Audit.** An agency delivered your guideline. The skill reads every page, checks the book against the files it came with and against its own rules, and gives you one PDF holding three things: a scored report, every finding shown on the page it is about, and a polite revision list you can send to the agency.
 
 Both modes share one set of standards, so the book the skill builds passes its own audit.
 
@@ -39,6 +39,7 @@ brandbook/
 │   ├── banned_words.py          words the brand never uses, and em dashes
 │   ├── layout_check.py          the composition rules on rendered pages (Playwright)
 │   ├── pdf_pages.py             splits a delivered PDF into page images and text
+│   ├── audit_pdf.py             the audit as one PDF: every finding beside its page, the problem outlined
 │   ├── share_package.py         zips the HTML book with every file it uses, then opens it to prove nothing is missing
 │   ├── image_gen.py             generates images with OpenAI or Gemini, or writes the prompts
 │   └── place_logo.py            places the real logo file on a mockup scene, in perspective
