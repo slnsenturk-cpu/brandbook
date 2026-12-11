@@ -9,6 +9,8 @@ it. Sent alone, it opens with every picture missing. This script:
 1. follows every reference from the page: src, href, poster, srcset, CSS url(),
    and any file name written in HTML, CSS or JS (so pages that build paths in a
    script are covered), recursively through embedded pages and stylesheets;
+   Names that only appear in visible text (a caption that names brand.json) are not
+   loads and are left out.
 2. copies only those files, with their relative paths, into one folder, plus a
    README.txt; build scripts (.mjs), the PDF and original downloads (reference/source/) stay out;
 3. zips it, unzips the zip somewhere else, opens the page in Chromium, scrolls
@@ -40,7 +42,10 @@ def collect(entry):
         refs = [m.group(1) or m.group(2) for m in ATTR.finditer(s)]
         for m in SRCSET.finditer(s):
             refs += [part.strip().split(' ')[0] for part in m.group(1).split(',')]
-        refs += TOKEN.findall(s)
+        # file names written in code: a .js file, or the <script> blocks of a page.
+        # Names in visible text (a caption naming brand.json) are not loads.
+        code = s if f.lower().endswith('.js') else ' '.join(re.findall(r'<script[^>]*>(.*?)</script>', s, re.S))
+        refs += TOKEN.findall(code)
         base = os.path.dirname(f)
         for r in refs:
             if not r or r.startswith(('http:', 'https:', 'data:', 'mailto:', '//', 'javascript:', 'blob:')) or '${' in r:
