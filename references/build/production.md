@@ -1,0 +1,59 @@
+# Production: how the book is built and delivered
+
+## Files
+
+```
+<brand>-brand/
+├── brand.json          single source of every value; pages and checks read it
+├── tokens.css          generated from brand.json: colors, type scale, spacing, motion tokens
+├── logo/source/        the logo files as delivered, never edited (checksums in logo/CHECKSUMS.txt)
+├── pages/              one HTML file per page, built from assets/template/
+├── guidelines.html     all pages in order, with navigation; the live version
+├── guidelines.pdf      the print version, one page per page
+└── check/              reports from every check, one file per check
+```
+
+Keep the logo source folder read-only in spirit: anything derived from the logo (a favicon, a resized PNG, a corrected gap approved by the person) goes into its own folder, and superseded originals go to `logo/source/_superseded/`.
+
+## Pages
+
+- Page size 1200 × 675 pt (16:9), the same for HTML and PDF. Start every page from `assets/template/page.html` and `assets/template/page.css`.
+- The template marks the parts of a page with data attributes that `scripts/layout_check.py` reads: `data-page`, `data-zone`, `data-figure`, `data-lead`, `data-stage` (an embedded interface), `data-callout` and `data-target`. Keep them on every page you build; the checks depend on them.
+- Read every value from `brand.json` through `tokens.css`. A literal hex value or pixel size in a page is a bug.
+- Embed what the HTML needs (fonts, images as data URIs or relative files in the same folder) so that `guidelines.html` works when opened from disk. Hover and motion examples must work from disk too.
+
+## PDF
+
+- Export with a Chromium-based browser (Playwright or Puppeteer) at the page size, with backgrounds printed.
+- Some PDF viewers do not draw CSS gradients, blend modes or masks correctly. For those areas, render the area to an image at 3x and place the image in the PDF; keep text and logos as vectors.
+- Large raster images (a product render, a photo) are placed once and referenced, so the PDF stays a reasonable size.
+- Motion pages show their start and end states in the PDF and say so in a small label.
+
+## The check loop
+
+Run after every chapter and before showing any work:
+
+```bash
+python scripts/checksums.py verify logo/source
+python scripts/contrast.py --matrix-from brand.json
+python scripts/banned_words.py --brand brand.json guidelines.html
+python scripts/layout_check.py guidelines.html --widths 1280 1440 1920 --brand brand.json
+```
+
+Write each report to `check/`. A failing check is fixed before showing work, unless the fix would change wording or a brand decision; then stop and ask, and list it in the report as open.
+
+Also look at the pages yourself: render each changed page to PNG and view it. Checks measure geometry; they do not see that a crop reads as an accident or that a caption contradicts its figure.
+
+## Rounds and reporting
+
+Work in rounds. A round ends with a short report to the person:
+
+1. What changed, page by page.
+2. Check results: what ran, what passed, what failed, what could not run.
+3. Decisions needed, each with the options (shown visually where it is a visual decision).
+
+Stop after the report. Do not start the next round until the person answers.
+
+## Delivery
+
+Deliver the whole folder. Point the person to `guidelines.html` (the live version with working motion) and `guidelines.pdf` (for sharing and print), and to `check/` for the evidence. List open items from chapter 13 in the delivery message.

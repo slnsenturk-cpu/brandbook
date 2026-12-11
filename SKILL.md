@@ -1,0 +1,72 @@
+---
+name: brandbook
+description: Build a complete, verifiable brand guideline from a company's existing logo, or audit a brand guideline that an agency has delivered. Use it whenever someone has a logo and needs brand guidelines, a brand book, a design book or a visual identity system written around it, and whenever someone receives a brand guideline (PDF, Figma export, website) from an agency or designer and wants it reviewed, scored, checked against its own files, or turned into a revision list for the agency. Also use it to extend or repair an existing guideline chapter by chapter.
+---
+
+# brandbook
+
+A brand guideline is only useful if a designer who never met the brand can apply it and get the same result. Two things break that: vague rules ("use plenty of space") and rules the book itself does not follow. This skill exists to remove both. Every rule it writes is a value that can be measured, and every page it produces is checked against those values before anyone sees it.
+
+It has two modes:
+
+| Mode | Start here when | You deliver |
+|---|---|---|
+| **Build** | There is a logo (final files) and the brand needs a guideline around it | A book in HTML and PDF, a `brand.json` that holds every value, the assets it uses, and the check reports |
+| **Audit** | An agency or designer has delivered a guideline and the client wants to know if it is good enough to accept | A scored report, a page-by-page finding list, and a revision list ready to send to the agency |
+
+If the request is unclear, ask which of the two it is. A guideline that someone wants "improved" is usually an audit first, then a build of the chapters that fail.
+
+## Principles that apply to both modes
+
+These came out of real review rounds. Each one names the failure it prevents.
+
+1. **The logo is never redrawn.** The logo files are the source of truth: place them, never trace, recolor or rebuild them. Record a checksum of every source file at the start and verify it at the end. A guideline that redraws its own logo teaches the reader that the logo is negotiable.
+2. **Every rule is a number or a named file.** "Generous clear space" is not a rule; "clear space equals the cap height of the logotype on every side" is. If you cannot state a rule so that a script could check it, keep working on it or mark it as an open item.
+3. **Whole pixels only.** Every size the book states for screen use (logo heights, minimums, icon sizes, spacing) is a whole pixel value. Decimals are produced by scaling, not by design, and nobody can apply 33.6 px.
+4. **One value per decision, the same in every mode.** One minimum logo size, not one per background. One header logo size at the top of the page and one after scrolling, identical in dark and light. Two values for the same decision are two chances to be inconsistent.
+5. **The book follows its own rules.** The composition rules, the colors, the type scale and the spacing scale that the book teaches apply to the book's own pages. This is checked, not assumed.
+6. **Contrast is measured, not judged.** Every text and control pairing the book introduces is measured with WCAG 2 contrast and with APCA (`scripts/contrast.py`). Report both. A pairing that passes WCAG but reads poorly (for example dark text on a mid-tone green) is flagged by APCA; tell the person, and let them decide.
+7. **Claims come from what is published.** Any factual claim the book uses as example copy (figures, certifications, locations, dates) must match what the organization publishes today, normally its live website. Read the live site yourself. Draft documents that disagree with the live site are recorded as conflicts, not silently followed. Never invent a figure to fill a layout.
+8. **Wrong use is shown, never only described.** Every chapter that has rules has a wrong-use page in one consistent template (see `references/standards.md`). Empty boxes with labels teach nothing.
+9. **Report what you could not verify.** Say plainly which checks ran, which did not, and why. Never describe a check as passed if it was not run.
+
+## Mode 1 · Build
+
+Read these, in order, when you start a build:
+
+1. `references/build/intake.md`: what to collect and measure before writing a single page. Start here.
+2. `references/build/chapters.md`: the 13 chapters in four parts, what each must contain, and when a chapter can be skipped.
+3. `references/standards.md`: the shared standards (wrong-use template, composition rules, tables, motion tokens, header standard, separators, imagery rule). Both modes use it.
+4. `references/build/production.md`: how the book is built (one `brand.json`, HTML pages from `assets/template/`, PDF export, the check loop) and how to deliver it.
+
+The working loop for a build:
+
+1. **Intake.** Collect the logo files and whatever else exists (strategy, existing site, fonts, colors). Run `scripts/logo_inspect.py` on the logo folder and `scripts/checksums.py create` on it. Write what you measured and what is missing into `brand.json` before designing anything.
+2. **Decide with the person, then build.** For anything that is a judgment (a palette extension, a type choice, a brand element derived from the logo), show two or three options visually and let the person pick. Do not apply a decision they have not seen. Decisions go into `brand.json` with their date and reason.
+3. **Build chapter by chapter.** Foundation first (it feeds everything else), then System, then Imagery and voice, then Application. After each chapter, run the checks.
+4. **Check.** `scripts/layout_check.py` on the HTML, `scripts/contrast.py --matrix` on the palette, `scripts/banned_words.py` on all text, `scripts/checksums.py verify` on the logo folder. Fix failures before showing the work. Where a fix would change wording or a brand decision, stop and ask instead.
+5. **Show, then stop.** Send the person the pages that changed, the check results and the open questions. Stop for their review at the end of every round; do not chain rounds on your own.
+
+## Mode 2 · Audit
+
+Read these when you start an audit:
+
+1. `references/audit/process.md`: intake, how to read the book page by page, what to measure and how.
+2. `references/audit/rubric.md`: the nine scored areas, the 0 to 4 scale with anchors, and the weights.
+3. `references/standards.md`: the reference standard the delivered book is compared against.
+4. `references/audit/outputs.md`: the exact structure of the three deliverables and the tone of the agency revision list.
+
+The working loop for an audit:
+
+1. **Collect everything the agency delivered**: the guideline (PDF, HTML or Figma export) and every asset file (logo files, fonts, color files, templates). The book and the files are audited together; most serious findings are mismatches between them.
+2. **Extract.** `scripts/pdf_pages.py` renders every page and extracts its text. `scripts/logo_inspect.py` measures the delivered logo files.
+3. **Read every page.** Look at each rendered page, not only the text. Record findings against the rubric as you go, each with its page number and evidence.
+4. **Measure.** Contrast of every stated pairing, stated sizes against the files, stated rules against the book's own pages.
+5. **Score and write the three outputs.** Scores must follow from the findings; a reader should be able to trace every point lost to a finding.
+6. **Separate taste from defects.** A finding is something the book gets wrong, leaves out, or contradicts. A preference is labeled as a preference and never costs points.
+
+## What this skill does not do
+
+- It does not design a logo. If there is no final logo, say so; a guideline built on a draft logo will be rebuilt.
+- It does not publish claims nobody has confirmed. Example copy uses the organization's published wording or is marked as a placeholder.
+- It does not judge brand strategy (positioning, naming, audience). It can note where the guideline and the stated strategy disagree.

@@ -1,0 +1,96 @@
+/* brandbook page template
+   Every value comes from tokens.css (generated from brand.json). Replace the
+   fallback values in :root only through brand.json, never by hand. */
+
+:root {
+  --ink: #0B0C0C;
+  --paper: #F5F5F2;
+  --muted: #5C615F;
+  --hairline: rgba(11, 12, 12, 0.14);
+  --accent: #1F6FEB;
+  --guide-red: #FF5A4F;           /* wrong-use pages only, never in the brand palette */
+
+  --font-text: "Inter", system-ui, sans-serif;
+  --font-label: "JetBrains Mono", ui-monospace, monospace;
+
+  --space-1: 16px;                /* label to figure */
+  --space-2: 24px;                /* figure to caption */
+  --space-3: 48px;                /* block to block */
+
+  --page-w: 1200pt;
+  --page-h: 675pt;
+  --margin: 48px;
+
+  --fast: 150ms;
+  --base: 300ms;
+  --slow: 460ms;
+  --live: 2400ms;
+  --settle: cubic-bezier(.2, 0, 0, 1);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #DADAD6; }
+body { font-family: var(--font-text); color: var(--ink); -webkit-font-smoothing: antialiased; }
+
+.page {
+  width: var(--page-w);
+  height: var(--page-h);
+  margin: 0 auto 32px;
+  padding: var(--margin);
+  background: var(--paper);
+  display: grid;
+  grid-template-columns: 4fr 8fr;
+  grid-template-rows: auto 1fr auto;
+  column-gap: var(--space-3);
+  overflow: hidden;
+  position: relative;
+}
+.page.dark { --ink: #F5F5F2; --paper: #0B0C0C; --muted: #A3A8A6; --hairline: rgba(245, 245, 242, 0.16); }
+
+.page-head { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline;
+  font: 500 11px/1 var(--font-label); letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+  padding-bottom: var(--space-1); border-bottom: 1px solid var(--hairline); margin-bottom: var(--space-3); }
+
+.text { grid-column: 1; align-self: start; }
+.text h1 { font-size: 40px; line-height: 1.1; letter-spacing: -0.02em; font-weight: 600; margin: 0 0 var(--space-2); }
+.text .lead { font-size: 16px; line-height: 1.5; margin: 0 0 var(--space-2); max-width: 60ch; text-wrap: pretty; }
+
+.zone { grid-column: 2; display: flex; align-items: center; justify-content: center; min-height: 0; position: relative; }
+.zone figure { margin: 0; }
+.zone figcaption, .legend { font: 400 12px/1.45 var(--font-label); color: var(--muted); margin-top: var(--space-2); }
+
+.legend ol { margin: 0; padding-left: 1.4em; display: grid; gap: 8px; }
+
+.callout { position: absolute; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: var(--paper);
+  font: 600 11px/22px var(--font-label); text-align: center; }
+
+.page-foot { grid-column: 1 / -1; display: flex; justify-content: space-between; font: 400 11px/1 var(--font-label);
+  color: var(--muted); padding-top: var(--space-1); border-top: 1px solid var(--hairline); }
+
+/* tables: one joined frame, row hairlines only */
+table.spec { width: 100%; border-collapse: collapse; border: 1px solid var(--hairline); font-size: 13px; }
+table.spec th, table.spec td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--hairline); }
+table.spec th { font: 500 11px/1.2 var(--font-label); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.dot.open { background: none; border: 1px solid var(--muted); }
+
+/* wrong use */
+.wrong .tag { color: var(--guide-red); }
+.tiles { display: grid; grid-template-columns: repeat(var(--cols, 3), 1fr); gap: var(--space-2); width: 100%; }
+.tile { border: 1px solid var(--guide-red); padding: var(--space-1); position: relative; }
+.tile::before { content: "\00D7"; position: absolute; top: -11px; left: -11px; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--guide-red); color: #fff; font: 600 14px/22px var(--font-text); text-align: center; }
+.tile .art { aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center; }
+.tile p { margin: var(--space-1) 0 0; font-size: 12px; line-height: 1.4; }
+.tile p + p { margin-top: 2px; color: var(--muted); }
+
+/* motion demos: loop with a visible Replay */
+.replay { font: 500 11px/1 var(--font-label); border: 1px solid var(--hairline); background: none; color: var(--ink);
+  padding: 6px 10px; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+@media print {
+  html, body { background: none; }
+  .page { margin: 0; page-break-after: always; }
+  @page { size: 1200pt 675pt; margin: 0; }
+}

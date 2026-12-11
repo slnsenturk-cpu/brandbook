@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>[Brand] guidelines</title>
+<link rel="stylesheet" href="page.css">
+<!-- tokens.css, generated from brand.json, overrides the fallbacks in page.css -->
+<link rel="stylesheet" href="tokens.css">
+</head>
+<body>
+
+<!-- A standard page: text column left, one figure zone right. Keep the data attributes; layout_check.py reads them. -->
+<section class="page" data-page="02.4">
+  <header class="page-head"><span>02 Logo</span><span>Clear space</span></header>
+
+  <div class="text">
+    <h1>Clear space</h1>
+    <p class="lead" data-lead>Keep a margin equal to the height of the mark on every side of the logo. Nothing enters it: no text, no edge of the page, no other logo.</p>
+  </div>
+
+  <div class="zone" data-zone="figure">
+    <figure data-figure data-target="1" style="width:100%;height:100%;border:1px dashed var(--hairline);display:flex;align-items:center;justify-content:center;">
+      <!-- place the logo file here, never redrawn: <img src="logo/source/lockup.svg" alt="[Brand] lockup"> -->
+      <span style="font:500 12px var(--font-label);color:var(--muted)">logo/source/lockup.svg</span>
+    </figure>
+    <span class="callout" data-callout="1" style="top:16%;left:14%">1</span>
+  </div>
+
+  <footer class="page-foot"><span>[Brand] guidelines</span><span>v1.0</span></footer>
+</section>
+
+<!-- A wrong-use page: equal tiles, two-line captions, Guide red only here. -->
+<section class="page wrong" data-page="02.9">
+  <header class="page-head"><span class="tag">02 Logo · wrong use</span><span>Logo</span></header>
+  <div class="text">
+    <h1>Logo · wrong use</h1>
+    <p class="lead" data-lead>Each of these changes the logo. Use the files as delivered.</p>
+  </div>
+  <div class="zone" data-zone="tiles">
+    <div class="tiles" data-figure style="--cols:3">
+      <div class="tile"><div class="art"><!-- real example --></div><p>× Stretched</p><p>Instead: scale both sides together</p></div>
+      <div class="tile"><div class="art"></div><p>× Recolored</p><p>Instead: use a color version from the files</p></div>
+      <div class="tile"><div class="art"></div><p>× Outlined</p><p>Instead: use the solid one-color file</p></div>
+      <div class="tile"><div class="art"></div><p>× Rotated</p><p>Instead: keep it level</p></div>
+      <div class="tile"><div class="art"></div><p>× Effects added</p><p>Instead: place it flat</p></div>
+      <div class="tile"><div class="art"></div><p>× On a busy photo</p><p>Instead: use a calm area or the dark ground</p></div>
+    </div>
+  </div>
+  <footer class="page-foot"><span>[Brand] guidelines</span><span>v1.0</span></footer>
+</section>
+
+</body>
+</html>

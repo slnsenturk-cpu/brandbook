@@ -1,0 +1,76 @@
+# brandbook
+
+A Claude Code skill for brand guidelines that hold up when someone actually uses them.
+
+It does two jobs:
+
+1. **Build.** You have a logo. The skill measures it, agrees the decisions with you, and builds a full brand guideline around it: 13 chapters in four parts, as a live HTML book and a PDF, with every rule stated as a number or a named file.
+2. **Audit.** An agency delivered your guideline. The skill reads every page, checks the book against the files it came with and against its own rules, and gives you three things: a scored report, a page-by-page finding list, and a polite revision list you can send to the agency.
+
+Both modes share one set of standards, so the book the skill builds passes its own audit.
+
+## Why
+
+Most brand guidelines look finished and fail on first use. A minimum logo size that differs between dark and light. Clear space described as "generous". A logo in the book that does not match the delivered file. A wrong-use page with empty boxes. Contrast nobody measured. A "live" motion page that never moves.
+
+None of these are matters of taste. They can be measured, so the skill measures them.
+
+## What is inside
+
+```
+brandbook/
+├── SKILL.md                     the workflow for both modes
+├── references/
+│   ├── standards.md             the shared standard: logo sizes, header, composition rules,
+│   │                            wrong use, tables, contrast, motion, claims, imagery
+│   ├── build/intake.md          what to collect and measure before building
+│   ├── build/chapters.md        the 13 chapters, each with what it must contain and how it is accepted
+│   ├── build/production.md      files, page template, PDF export, the check loop
+│   ├── audit/process.md         how to read and measure a delivered book
+│   ├── audit/rubric.md          nine scored areas, 0 to 4, weighted to 100
+│   └── audit/outputs.md         templates for the report, findings and revision request
+├── scripts/
+│   ├── contrast.py              WCAG ratio and APCA Lc, for a pair or a whole palette
+│   ├── logo_inspect.py          viewBox, colors, live text, raster inside, whole-pixel sizes
+│   ├── checksums.py             proves the logo files were never edited
+│   ├── banned_words.py          words the brand never uses, and em dashes
+│   ├── layout_check.py          the composition rules on rendered pages (Playwright)
+│   └── pdf_pages.py             splits a delivered PDF into page images and text
+└── assets/
+    ├── template/                page.html and page.css with the data attributes the checks read
+    └── brand.schema.json        the shape of brand.json, the single source of every value
+```
+
+## Install
+
+```bash
+git clone https://github.com/slnsenturk-cpu/brandbook ~/.claude/skills/brandbook
+pip install playwright && python -m playwright install chromium   # for layout_check.py
+brew install poppler                                                # for pdf_pages.py (macOS)
+```
+
+Then, in Claude Code:
+
+- "Build a brand guideline from the logo files in ./logo"
+- "Audit the brand guideline our agency sent: ./delivery/guideline.pdf and ./delivery/logo"
+
+## Run the checks yourself
+
+```bash
+python scripts/contrast.py "#0B0C0C" "#1F6FEB"
+python scripts/contrast.py --matrix-from brand.json
+python scripts/logo_inspect.py logo/source --heights 24 32 40 48
+python scripts/checksums.py create logo/source
+python scripts/checksums.py verify logo/source
+python scripts/banned_words.py --brand brand.json --dash guidelines.html
+python scripts/layout_check.py guidelines.html --widths 1280 1440 1920
+python scripts/pdf_pages.py guideline.pdf --out audit/pages
+```
+
+## What it does not do
+
+It does not design a logo, judge a brand strategy, or invent claims. When something cannot be verified, it says so.
+
+## License
+
+MIT
