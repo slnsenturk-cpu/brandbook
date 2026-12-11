@@ -2,7 +2,7 @@
 
 ## 1. Intake
 
-Ask for everything the agency delivered, not just the PDF: the guideline itself, the logo files, fonts, color files, templates, and the brief or contract scope if the client has it (it tells you what was promised). Ask what the client is deciding: accept, request revisions, or compare two agencies. That decision shapes the verdict.
+Ask in one message (see "Start with one intake question round" in SKILL.md) for everything the agency delivered, not just the PDF: the guideline itself, the logo files, fonts, color files, templates, and the brief or contract scope if the client has it (it tells you what was promised). Ask what the client is deciding: accept, request revisions, or compare two agencies. That decision shapes the verdict. Score Coverage against the scope the brief gives (a Phase I book that promised logo, color and type is complete with those three). Without an answer, use the full 13 chapters and state that assumption at the top of the report.
 
 Confirm who the readers are: the revision list goes to the agency, the report to the client's decision maker.
 

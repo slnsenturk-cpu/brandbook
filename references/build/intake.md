@@ -4,7 +4,7 @@ Most guideline problems start here: a book is designed around assumptions about 
 
 ## 1. Collect
 
-Ask for, in this order of importance:
+Ask for all of these in one message, listing only what the person has not already given (see "Start with one intake question round" in SKILL.md), in this order of importance:
 
 | Input | Why | If missing |
 |---|---|---|

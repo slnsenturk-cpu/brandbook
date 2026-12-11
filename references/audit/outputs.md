@@ -17,6 +17,9 @@ It lays out the report, then one card per finding (blockers first) with the page
 ```markdown
 # Brand guideline audit: [Brand], [Agency], [date]
 
+## Assumptions
+[Only if an input was missing: each missing input, the default used, what would change. Omit the section otherwise.]
+
 ## Verdict
 [Accept / Accept after the listed revisions / Revise and resubmit / Rework], [total]/100.
 [Two sentences: the main strength, and the main reason for the verdict.]
