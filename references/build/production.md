@@ -56,4 +56,12 @@ Stop after the report. Do not start the next round until the person answers.
 
 ## Delivery
 
+An HTML book loads its images, logos, fonts and embedded pages from the folders beside it, so `guidelines.html` sent on its own opens with every picture missing. Never hand over the HTML file alone. Make the share package and send that:
+
+```bash
+python scripts/share_package.py guidelines.html --out <brand>-guidelines-share.zip --name <brand>-guidelines
+```
+
+It collects only the files the page and its embedded pages use, adds a README, zips them, then unzips the zip elsewhere and opens it in a browser to prove nothing is missing. Fix and rerun until it reports 0 failed loads. Tell the person the zip size, and that the reader unzips it and opens `guidelines.html`. For a link instead of a file, publish the same folder as a hosted page where the person's tools allow it; say who will be able to open it before publishing anything that shows real people.
+
 Deliver the whole folder. Point the person to `guidelines.html` (the live version with working motion) and `guidelines.pdf` (for sharing and print), and to `check/` for the evidence. List open items from chapter 13 in the delivery message.

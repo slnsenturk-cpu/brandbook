@@ -39,6 +39,7 @@ brandbook/
 │   ├── banned_words.py          words the brand never uses, and em dashes
 │   ├── layout_check.py          the composition rules on rendered pages (Playwright)
 │   ├── pdf_pages.py             splits a delivered PDF into page images and text
+│   ├── share_package.py         zips the HTML book with every file it uses, then opens it to prove nothing is missing
 │   ├── image_gen.py             generates images with OpenAI or Gemini, or writes the prompts
 │   └── place_logo.py            places the real logo file on a mockup scene, in perspective
 └── assets/
@@ -72,6 +73,7 @@ python scripts/checksums.py verify logo/source
 python scripts/banned_words.py --brand brand.json --dash guidelines.html
 python scripts/layout_check.py guidelines.html --widths 1280 1440 1920
 python scripts/pdf_pages.py guideline.pdf --out audit/pages
+python scripts/share_package.py guidelines.html --out guidelines-share.zip
 python scripts/image_gen.py plan imagery/jobs.json
 python scripts/image_gen.py run imagery/jobs.json --out imagery/generated --yes
 python scripts/place_logo.py scene.png logo/source/lockup.svg --corners "x1,y1 x2,y2 x3,y3 x4,y4" --out mockup.png

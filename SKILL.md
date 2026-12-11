@@ -47,7 +47,7 @@ The working loop for a build:
 2. **Decide with the person, then build.** For anything that is a judgment (a palette extension, a type choice, a brand element derived from the logo), show two or three options visually and let the person pick. Do not apply a decision they have not seen. Decisions go into `brand.json` with their date and reason.
 3. **Build chapter by chapter.** Foundation first (it feeds everything else), then System, then Imagery and voice, then Application. After each chapter, run the checks. For imagery, write the image jobs from the chapter's rules, run `scripts/image_gen.py plan`, tell the person the count and the service, and generate only after they agree; with no API key, hand them the prompts.
 4. **Check.** `scripts/layout_check.py` on the HTML, `scripts/contrast.py --matrix` on the palette, `scripts/banned_words.py` on all text, `scripts/checksums.py verify` on the logo folder. Fix failures before showing the work. Where a fix would change wording or a brand decision, stop and ask instead.
-5. **Show, then stop.** Send the person the pages that changed, the check results and the open questions. Stop for their review at the end of every round; do not chain rounds on your own.
+5. **Show, then stop.** Send the person the pages that changed, the check results and the open questions. When the book goes to anyone else, send the share package from `scripts/share_package.py`, never `guidelines.html` alone: the HTML loads its pictures from folders beside it. Stop for their review at the end of every round; do not chain rounds on your own.
 
 ## Mode 2 · Audit
 
