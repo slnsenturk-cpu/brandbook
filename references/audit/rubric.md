@@ -51,11 +51,11 @@ The parts other people build decks and reports from are where an unclear book sh
 
 | Check | Looks for |
 |---|---|
-| Card variants | Each variant with its job, form and limit; a hierarchy; at most one filled highlight per slide; when not to frame |
-| List marker | One marker style; numbers only where order matters |
+| Card variants | Each variant with its job, form and limit; a hierarchy; frames only on units read as peers, never on a table or a single chart; at most one active unit and one filled highlight per slide; a comparison as one table whose rows run across all options |
+| List marker | One marker style; numbers only where order matters; no list markers inside components |
 | Which chart, which job | A table of jobs against chart types, with what not to use |
 | Chart rules | One highlighted series; a message as the title; every value labeled; actual against plan with a divider, labels and dashed outlines; years in full on the axis; negatives below a strong zero line with a minus sign |
-| Diagrams | Flows, process steps, timelines and layers with stated line weights, connectors and direction marks |
+| Diagrams | Flows, process steps, timelines and layers with stated line weights, connectors and direction marks; a timeline that sets own milestones against outside events in separate lanes, with a today line that never collides with labels |
 | Org charts | Portraits of one size and one crop, unframed; hierarchy from position and connectors with dots at splits; a receding initials tile for anyone without an approved portrait |
 | Slide layouts | A grid in whole pixels and the layouts shown as whole slides |
 | Wrong use | One wrong-use page each for cards, lists, charts, diagrams and slides |
