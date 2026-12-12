@@ -36,6 +36,8 @@ Run after every chapter and before showing any work:
 ```bash
 python scripts/checksums.py verify logo/source
 python scripts/contrast.py --matrix-from brand.json
+python scripts/chart_palette.py check --brand brand.json --mode light --md check/chart-palette.md
+python scripts/chart_palette.py check --brand brand.json --mode dark --md check/chart-palette.md
 python scripts/banned_words.py --brand brand.json guidelines.html
 python scripts/layout_check.py guidelines.html --widths 1280 1440 1920 --brand brand.json
 python scripts/system_check.py guidelines.html --tokens tokens.css --brand brand.json
@@ -70,4 +72,4 @@ python scripts/share_package.py guidelines.html --out <brand>-guidelines-share.z
 
 It collects only the files the page and its embedded pages use, adds a README, zips them, then unzips the zip elsewhere and opens it in a browser to prove nothing is missing. Fix and rerun until it reports 0 failed loads. Tell the person the zip size, and that the reader unzips it and opens `guidelines.html`. For a link instead of a file, publish the same folder as a hosted page where the person's tools allow it; say who will be able to open it before publishing anything that shows real people.
 
-Deliver the whole folder. Point the person to `guidelines.html` (the live version with working motion) and `guidelines.pdf` (for sharing and print), and to `check/` for the evidence. List open items from chapter 13 in the delivery message.
+Deliver the whole folder. Point the person to `guidelines.html` (the live version with working motion) and `guidelines.pdf` (for sharing and print), and to `check/` for the evidence. List open items from chapter 14 in the delivery message.

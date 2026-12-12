@@ -4,7 +4,7 @@ A Claude Code skill for brand guidelines that hold up when someone actually uses
 
 It does two jobs:
 
-1. **Build.** You have a logo. The skill measures it, agrees the decisions with you, and builds a full brand guideline around it: 13 chapters in four parts, as a live HTML book and a PDF, with every rule stated as a number or a named file.
+1. **Build.** You have a logo. The skill measures it, agrees the decisions with you, and builds a full brand guideline around it: 14 chapters in four parts, as a live HTML book and a PDF, with every rule stated as a number or a named file.
 2. **Audit.** An agency delivered your guideline. The skill reads every page, checks the book against the files it came with and against its own rules, and gives you one PDF holding three things: a scored report, every finding shown on the page it is about, and a polite revision list you can send to the agency.
 
 Both modes share one set of standards, and Build ends by auditing its own book, so what it delivers has already passed the audit a client would run.
@@ -26,7 +26,7 @@ brandbook/
 │   ├── standards.md             the shared standard: logo sizes, header, composition rules,
 │   │                            wrong use, tables, contrast, motion, claims, imagery
 │   ├── build/intake.md          what to collect and measure before building
-│   ├── build/chapters.md        the 13 chapters, each with what it must contain and how it is accepted
+│   ├── build/chapters.md        the 14 chapters, each with what it must contain and how it is accepted
 │   ├── build/imagery.md         direction options for icons, illustration and photography; generated examples,
 │   │                            wrong-use images and mockups, with the real logo placed
 │   ├── build/production.md      files, page template, PDF export, the check loop
@@ -35,6 +35,7 @@ brandbook/
 │   └── audit/outputs.md         templates for the report, findings and revision request
 ├── scripts/
 │   ├── contrast.py              WCAG ratio and APCA Lc, for a pair or a whole palette
+│   ├── chart_palette.py         derives chart colors from the brand tokens; checks contrast and color blindness
 │   ├── logo_inspect.py          viewBox, colors, live text, raster inside, whole-pixel sizes; --measure: gap and mark size, dark vs light
 │   ├── checksums.py             proves the logo files were never edited
 │   ├── banned_words.py          words the brand never uses, and em dashes

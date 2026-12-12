@@ -95,7 +95,7 @@ Rules worth stating: motion confirms an action or shows a change of state, never
 - A figure that has a boundary (what it measures, where, under which conditions) is never shown without its boundary sentence. If a surface cannot hold the sentence, it cannot hold the figure.
 - Banned wording goes in `voice.words.never`; `scripts/banned_words.py` enforces it and allows only quoted passages (the never list itself, wrong-use captions, conflict entries). Approved wording always wins: a never-word that is part of an approved or published line (for example "zero water" inside "Zero water waste") is not flagged in that line.
 - A status (a site "active", a product "available", a date "live") is a claim like a figure. Status labels, pulsing live dots and mockup panels follow the same rule: published today, or marked as a placeholder. `scripts/claims_check.py` checks them.
-- Every value the book states about the logo (gap, clear space, mark size, minimums) is measured from the files with `scripts/logo_inspect.py --measure`, and files of one form drawn differently on dark and light ground are a finding for the logo designer, listed in chapter 13.
+- Every value the book states about the logo (gap, clear space, mark size, minimums) is measured from the files with `scripts/logo_inspect.py --measure`, and files of one form drawn differently on dark and light ground are a finding for the logo designer, listed in chapter 14.
 
 ## 10. Stock and generated imagery
 

@@ -206,6 +206,25 @@
             "type": "string"
           },
           "description": "colors used only in the book itself, e.g. the wrong-use red"
+        },
+        "chart": {
+          "type": "object",
+          "description": "the chart palette, derived from the palette and validated with scripts/chart_palette.py, per ground",
+          "properties": {
+            "dark": {
+              "$ref": "#/$defs/chartGround"
+            },
+            "light": {
+              "$ref": "#/$defs/chartGround"
+            }
+          }
+        },
+        "tints": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "tints of palette colors the book uses, as hex"
         }
       }
     },
@@ -749,6 +768,86 @@
           "owner": {
             "type": "string"
           }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "chartGround": {
+      "type": "object",
+      "required": [
+        "ground",
+        "slots"
+      ],
+      "properties": {
+        "ground": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "slots": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "hex"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "hex": {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              },
+              "source": {
+                "type": "string",
+                "description": "the palette color this slot is, or is a tint of"
+              },
+              "percent": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100,
+                "description": "the source mixed with the ground at this percent; 100 is the color itself"
+              }
+            }
+          },
+          "description": "slot 1 is the highlighted series (the accent), slot 2 the rest"
+        },
+        "ordinal": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "hex"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "hex": {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              },
+              "source": {
+                "type": "string",
+                "description": "the palette color this slot is, or is a tint of"
+              },
+              "percent": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100,
+                "description": "the source mixed with the ground at this percent; 100 is the color itself"
+              }
+            }
+          },
+          "description": "one hue, light to dark"
+        },
+        "maxSeries": {
+          "type": "integer",
+          "description": "how many series a chart on this ground may take, from chart_palette.py"
         }
       }
     }

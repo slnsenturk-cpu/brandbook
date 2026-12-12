@@ -4,7 +4,7 @@ Two parts: the direction options the person picks from before any chapter is wri
 
 ## Direction options
 
-After the logo is measured (intake) and before any chapter is written, the person picks a direction for iconography, illustration and photography from one options board. Each direction becomes the rules of its chapter (07, 09, 10); the ones not picked are kept on that chapter's Considered directions page.
+After the logo is measured (intake) and before any chapter is written, the person picks a direction for iconography, illustration and photography from one options board. Each direction becomes the rules of its chapter (07, 10, 11); the ones not picked are kept on that chapter's Considered directions page.
 
 ### What every option carries
 
@@ -57,7 +57,7 @@ The skill can generate three kinds of image for the book. In every one of them t
 |---|---|---|
 | `image-world` | Examples of the brand's image rules when the brand has no photo of that type yet | Chapter 10, labeled `GENERATED · EXAMPLE` |
 | `wrong-use` | Real examples of the imagery the brand never uses (the banned list) | The Image world wrong-use page |
-| `mockup-scene` | An empty surface (poster, screen, card, sign) for the logo and layouts to be placed on | Chapter 12 In use, labeled `MOCKUP` |
+| `mockup-scene` | An empty surface (poster, screen, card, sign) for the logo and layouts to be placed on | Chapter 13 In use, labeled `MOCKUP` |
 
 ### Before generating
 
@@ -97,4 +97,4 @@ Never ask the model to draw the logo, the wordmark or the brand's lettering into
 - Look at every image before it goes into the book. Reject it if it contains text or letter-like marks, a logo, an identifiable person, a recognizable real product or place, or anything that contradicts the brand's own facts.
 - Keep each image's sidecar `.json` (service, model, prompt, date). Add the image to `imagery.generated` in `brand.json`.
 - Label it on the page: `GENERATED · EXAMPLE` for image-world, `GENERATED · WRONG USE` for wrong-use tiles, `MOCKUP · GENERATED SCENE` for mockups. The label is part of the figure, in the label face.
-- Generated image-world examples are placeholders for real photography: list each one in chapter 13 under **Still needed**, with the shot that replaces it.
+- Generated image-world examples are placeholders for real photography: list each one in chapter 14 under **Still needed**, with the shot that replaces it.

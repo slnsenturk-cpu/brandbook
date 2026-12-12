@@ -1,17 +1,17 @@
 # The chapters
 
-Thirteen chapters in four parts. The parts are what the reader navigates by; each part opens with a separator page (see `../standards.md`, Separators). The order matters: each part depends on the one before it.
+Fourteen chapters in four parts. The parts are what the reader navigates by; each part opens with a separator page (see `../standards.md`, Separators). The order matters: each part depends on the one before it.
 
 | Part | Chapters | What the reader gets |
 |---|---|---|
 | Foundation | 01 The brand · 02 Logo · 03 Color · 04 Typography | The fixed elements, measured |
-| System | 05 Brand world · 06 Frames and lines · 07 Iconography · 08 Motion | How the elements combine into an interface and a page |
-| Imagery and voice | 09 Illustration · 10 Image world · 11 Voice | What the brand shows and says |
-| Application | 12 In use · 13 Open items | The real surfaces, and what is still undecided |
+| System | 05 Brand world · 06 Frames and lines · 07 Iconography · 08 Motion · 09 Data, diagrams and components | How the elements combine into an interface and a page |
+| Imagery and voice | 10 Illustration · 11 Image world · 12 Voice | What the brand shows and says |
+| Application | 13 In use · 14 Open items | The real surfaces, and what is still undecided |
 
 Every chapter that sets rules ends with a wrong-use page in the standard template. Each page follows the composition rules. A chapter may be skipped only when the brand has nothing in that area (for example no illustration at all); say so on the Contents page rather than leaving a gap.
 
-Iconography (07), Illustration (09) and Image world (10) start from the direction the person picked on the options board (see `imagery.md`, Direction options): the pick becomes the chapter's rules, and the chapter ends with a **Considered directions** page showing the options not picked, each with its sample and its reason, and the reason for the pick. It shows why the rules are what they are, so a later team does not reopen the choice without new facts.
+Iconography (07), Illustration (10) and Image world (11) start from the direction the person picked on the options board (see `imagery.md`, Direction options): the pick becomes the chapter's rules, and the chapter ends with a **Considered directions** page showing the options not picked, each with its sample and its reason, and the reason for the pick. It shows why the rules are what they are, so a later team does not reopen the choice without new facts.
 
 Below, "must" lists what a reviewer will look for. "Acceptance" is how you know the chapter is done.
 
@@ -30,7 +30,7 @@ The one page a new designer reads first: what the brand is for, in the organizat
 
 - **Must:**
   - Every form that exists (full lockup, short lockup, mark alone, wordmark alone, small-size mark, any emblem or pattern derived from the mark), each shown on dark and light ground, each linked to its file name.
-  - **Which form, when:** a table of every form against the surfaces where it is used and not used (website header, favicon, app icon, social avatar, social post, presentation, print, merchandise), with the principle behind it (for example "the mark appears once on a surface").
+  - **Which form, when:** a table of every form against the surfaces where it is used and not used (website header, favicon, app icon, social avatar, social post, presentation, print, merchandise), with the principle behind it (for example "the mark appears once on a surface"); the presentation row follows the slide logo rule by deck type in chapter 09.
   - **Construction and clear space:** stated as a multiple of a measured unit of the logo (usually the cap height of the wordmark), drawn over the actual file.
   - **Gap between mark and wordmark,** as measured.
   - **One minimum size,** in whole pixels for screen and in millimeters for print, tested on letters and outline strokes.
@@ -49,7 +49,7 @@ The one page a new designer reads first: what the brand is for, in the organizat
   - Gradients and glows, if any, with their exact stops and where they are allowed.
   - Wrong use.
 - **Acceptance:** no pairing appears anywhere in the book that is not in the matrix; the logo colors are measured against their own grounds.
-- **Print values are part of the chapter, not an extra.** Every color carries CMYK and a Pantone (or the brand's ink system). Highly saturated screen colors (neon greens, electric blues) usually fall outside CMYK: say so on the page and name the Pantone or special ink that replaces them. If the values are not decided yet, the chapter is not accepted: list them in chapter 13 under Still needed, with who decides.
+- **Print values are part of the chapter, not an extra.** Every color carries CMYK and a Pantone (or the brand's ink system). Highly saturated screen colors (neon greens, electric blues) usually fall outside CMYK: say so on the page and name the Pantone or special ink that replaces them. If the values are not decided yet, the chapter is not accepted: list them in chapter 14 under Still needed, with who decides.
 
 ### 04 Typography
 
@@ -88,16 +88,118 @@ How areas are marked on a page and in an interface: frames, hairlines, corner de
   - In HTML, every motion example plays on its own in a loop with a visible Replay control. In the PDF, show start and end states and say so.
 - **Acceptance:** every duration in the book is a token; every "live" example plays without a hidden gesture.
 
+### 09 Data, diagrams and components
+
+The parts every deck, report and dashboard is built from: cards, lists, charts, diagrams and slides. Nothing here is new: every value comes from the chapters before it (palette and tints from 03, type scale and tabular figures from 04, frames, lines and tables from 06, icons from 07, portraits from 11, logo forms from 02). The chapter adds no color, no face and no frame type. It decides which existing part does which job, and it shows the wrong use of each, because these are the pages a brand loses first when someone else builds the deck.
+
+Charts and diagrams in the book carry sample data and say so on the figure (`SAMPLE DATA` in the source line). Slides carry only published copy from `voice` in `brand.json`, or copy marked as a placeholder.
+
+**Cards**
+
+- **Must:** a table of card variants, each with its job, its form and its limit, drawn in dark and light; a stated hierarchy; a "when not to frame" page; wrong use. The working set, adapted to the brand's frames:
+
+  | Variant | Job | Form | Limit |
+  |---|---|---|---|
+  | KPI tile | One figure read as a peer of the figures beside it | A frame from chapter 06; the figure in the display step with tabular figures, what it measures below it, its boundary in the label face | 2 to 4 in one row, equal widths |
+  | Note | Explains the chart or figure next to it | No frame: a hairline above, a label (NOTE), then the text | One per figure, 40 words |
+  | Step | One stage of a sequence read in order | The frame with the step number as `n/N` in the label face, a name, one sentence | 3 to 6 in a row |
+  | Comparison | Two or three options side by side | Joined frames, the same rows in the same order in every column; the recommended column marked by an accent line, never a fill | 3 columns |
+  | Warning or rule | A condition the reader must not miss, or a rule that governs the slide | A status line (the palette's warning role) beside a label (WARNING, RULE) and one sentence; with no warning role in the palette, the ink line and the label, never a new color | One per slide |
+  | Highlight | The slide's conclusion, in one sentence | The only filled card: the accent as fill with a text color the contrast matrix rates text-safe on it; where no text color reaches 4.5:1 on the accent, the ink color as fill with the ground color as text | One per slide at most, 20 words |
+
+- **Hierarchy,** from loudest to quietest: highlight, warning or rule, KPI tile, step and comparison, note. A slide carries at most one highlight, and none on a cover, divider, quote or closing slide. A highlight holds a sentence only: never a figure, a list, a heading or a chart.
+- **When not to frame:** frame only units that sit side by side and are read as peers. A single chart, a table (it has its own frame), a title, body text, a quote and a note stand on the ground unframed. One level of framing: never a card inside a card.
+- **Wrong use (at least six tiles):** a different frame for every job; two highlights on one slide; a figure or chart inside the highlight; a card inside a card; a single chart framed on its own; a warning in a color outside the palette; a comparison whose columns list different rows.
+- **Acceptance:** every framed unit in the book is one of the variants at its stated limit; no slide or page has two filled cards.
+
+**Lists**
+
+- **Must:** one marker for every unordered list (its shape, whole pixel size, color from the palette and its position: centered on the first line's x-height, text on a hanging indent); numbers only where order matters (steps, a procedure, a ranking), set in the label face; one level; at most six items of at most two lines each; dark and light; wrong use.
+- **Wrong use:** a second marker style (filled squares, hollow shapes, check marks, arrows); several markers in one list; numbers on a list whose order does not matter; nested levels; a check mark used as a status, which is a claim.
+- **Acceptance:** one marker in the whole book; every numbered list is one where reordering the items would change the meaning.
+
+**Charts**
+
+- **Which chart, which job:** a table every chart in the book is chosen from. A workable default:
+
+  | Job | Use | Not |
+  |---|---|---|
+  | One number | A KPI tile | A chart with one bar |
+  | Change over time, up to 12 periods | Columns from zero | A line with a marker on every point |
+  | Change over time, more periods | A line, named at its end | Columns thinner than the gap between them |
+  | Compare items | Horizontal bars, sorted, names on the left | Columns with turned labels |
+  | Part of a whole | One 100% bar of up to four parts; more parts, a table | A pie or a donut |
+  | Make-up over time | Stacked columns, up to four segments, the highlighted series at the base | Five or more segments |
+  | Two measures of different scale | Two charts side by side | Two y-axes on one chart |
+  | Actual against plan | Actual filled, plan as a dashed outline, with a divider | One fill for both |
+  | Exact values, many rows | A table (chapter 06) | A chart nobody can read the values from |
+
+- **The chart palette,** derived from the brand tokens, never added to them:
+  - Slots in a fixed order. Slot 1 is the series the message is about: the accent. Slot 2 is everything else: a neutral from the palette. Slots 3 and 4 are used only when a chart needs more series.
+  - Where the brand has one accent, the further slots are tints of existing colors (a palette color mixed with the ground at a stated percentage, for example primary 60%), never a new hue. Each slot is recorded with its source token and percentage, separately for dark and light ground.
+  - At most four series. A fifth folds into "Other" in the quietest slot, or the chart becomes a table.
+  - An ordinal ramp (low to high) uses one hue at three or four lightness steps, monotone, the lightest step still visible on the ground.
+  - Validated with `scripts/chart_palette.py` for both modes: every slot against the ground (3:1 for marks; below it, every value of that series is labeled, and the page says so) and every pair of slots for normal, protan, deutan and tritan vision. A pair that fails never sits side by side: the chart takes fewer series. The report goes to `check/chart-palette.md`; the palette page shows each swatch with its HEX, its source token and percentage, and its contrast on the ground.
+  - Negative values and warnings use the palette's status roles only. With no status role, negatives stay in their series color and the minus sign carries the meaning.
+- **One series highlighted:** most charts carry one message, so one series (or one bar) is in slot 1 and all others in slot 2. The highlighted value is labeled in the ink color; the title names what the highlight shows.
+- **Anatomy,** shown as one annotated chart:
+  - The **title is the message**, a statement in one line ("Bookings doubled in two years"), never a topic ("Bookings").
+  - Below it, the unit and boundary in the label face (MILLIONS · BEFORE TAX · SAMPLE DATA).
+  - **Every value labeled,** at the end of its bar or line, in tabular figures, with one decimal rule per chart. Where every value is labeled, the y-axis and gridlines may go; where gridlines stay, three to five horizontal hairlines, no vertical ones.
+  - **Years on the axis,** written in full (2025, not '25), periods as the brand writes them (Q1 2026), category labels level, never turned.
+  - Columns and bars start at zero; the zero line is the strong line.
+  - Lines are named at their ends in their own color; a legend only where direct names cannot fit, above the plot, in slot order.
+  - A source line under every chart, in the label face. Sample data says SAMPLE DATA.
+- **Actual and plan:** actual values filled in the series color; plan or forecast values as a dashed outline in the same color, no fill; a vertical divider between the last actual and the first planned period, labeled ACTUAL and PLAN at its top; planned values labeled like actual ones. On a line chart, actual is solid and plan is dashed. The caption repeats what dashed means.
+- **Negatives:** a value below zero hangs below the zero line in its series color; its label carries a true minus sign (−0.3), never brackets, never a red bar alone. The zero line stays strong across the whole plot.
+- **Wrong use (at least six tiles):** a color outside the palette; a pie or donut; every bar in the accent; default chart styling (gray grid boxes, a value on every gridline, a legend away from the data); bars cut off above zero; two y-axes; a topic as the title; values without labels; years shortened; plan drawn like actual.
+- **Acceptance:** every chart in the book is chosen from the table, uses only palette slots, has a message title, a source line and every value labeled; `check/chart-palette.md` exists for each mode.
+
+**Diagrams**
+
+- **Flows and arrows:** left to right or top to bottom; nodes are frames from chapter 06, each named, with an index in the label face; connectors in the frame's line weight at right angles only, never curved, diagonal or crossing; direction shown by an open chevron of a stated whole pixel size at the end only; labels sit on the line, the line cut around them; the accent marks one path at most; seven nodes at most, then split.
+- **Process steps:** a sequence with no branch is a row of step cards (`n/N`, a name, one sentence), never a flow with arrows. Three to six steps.
+- **Timelines:** one line, left to right. What has happened is a solid line with filled dots; what is planned is a dashed line with open rings; today is a dashed vertical. Dates in the label face above the line, the event below. A date not yet stated says so ("date to come"), never a guess.
+- **Layers:** a stack drawn as full-width bands between hairlines, numbered from the bottom up, each named with one line of description; the layer the page is about marked by accent lines at its edges. Never 3D blocks, never one icon per layer.
+- **Org charts:**
+  - People appear as portraits that meet the Image world portrait standard (chapter 11): one size and one crop (for example a square, head and shoulders, eyes on the same line), the same treatment for everyone. No frame, border, shadow or circle mask around a portrait.
+  - Name in the text face, role in the label face, below the portrait, in a stated order.
+  - Hierarchy comes from position (one row per level, the same gap between rows) and from the connectors: one line weight, the accent color, right angles, one bus per group, and a dot of a stated whole pixel diameter at every split. Nothing else signals rank: no larger portrait for the head, no heavier type.
+  - Anyone without an approved portrait gets an **initials tile**: the same size and crop box as a portrait, filled with a tint that recedes into the ground (for example ink at 8% on the ground), initials in the label face in the muted text color. Never the accent, never a silhouette icon, never a stock photo, and **never a generated face**. List each missing portrait in chapter 14 under Still needed.
+  - At most three levels and seven people per row on one page; a larger organization splits by team, one chart each.
+- **Wrong use (at least six tiles):** a diagram pasted as found, in its own colors; curved or crossing connectors; heavy filled arrowheads; every node in the accent; a concept pictured as an icon instead of named; planned dates drawn as done; for org charts, portraits of different sizes or crops, framed or masked portraits, a larger portrait for rank, a generated face, a silhouette for a missing person.
+- **Acceptance:** every diagram in the book is one of the five kinds with the stated line, chevron and dot sizes; no portrait is generated; every initials tile has its Still needed entry.
+
+**Slides**
+
+- **Must:**
+  - **The grid,** drawn over a real slide: the slide size in pixels (for example 1920 × 1080), margins, columns and gutters in whole pixels from the spacing scale, the title zone, the content zone and the footer (source line, logo, page number).
+  - **Layouts,** each shown whole, as a full slide: cover, section divider, KPI row, chart with note, table with note, diagram, team, quote, closing. One idea per slide; body text at a stated minimum size for the slide size; a stated word limit per layout.
+  - **The slide logo, by deck type:**
+
+    | Deck type | Cover and closing slides | Inner slides |
+    |---|---|---|
+    | Content-dense deck read alone (sent as a PDF: a report, proposal or memo) | The full lockup | A compact logo (the short lockup or the mark, as the logo's Which-form table allows), in the footer |
+    | Lean presenter deck (shown by a speaker, few words per slide) | The full lockup | The logotype alone, in the footer |
+
+    The full lockup appears on cover and closing slides only. On inner slides the logo sits in one position at one whole pixel height on every slide, once per slide; section dividers follow the inner-slide rule of their deck. Only existing logo files are used: where the brand has no file for the form the rule names (for example no logotype without the mark), the inner slides use the nearest form the Which-form table allows, and the missing file goes into chapter 14 under Still needed. A lockup is never cropped, masked or retyped to make the missing form. The logo chapter's Which-form table points its presentation row here.
+- **Wrong use (at least six tiles):** the full lockup at the top of every slide; a logo in a different place or size from slide to slide; a lockup cropped to make a logotype; several ideas on one slide; a divider set in capitals in the middle of the slide; two highlights; an oversized quotation mark; a wall of small text.
+- **Acceptance:** every slide shown anywhere in the book (including chapter 13) uses a layout from this chapter and the logo rule for its deck type; the deck-type table has no empty cells; every logo on a slide is a placed source file whose checksum matches.
+
+**Across the chapter**
+
+- **Acceptance:** each of the five parts (cards, lists, charts, diagrams, slides) ends with its own wrong-use page in the standard template; every color on these pages is a palette color or a recorded tint (`color.chart` and `color.tints` in `brand.json`), which `scripts/system_check.py` confirms.
+
 ---
 
 ## Part 3 · Imagery and voice
 
-### 09 Illustration
+### 10 Illustration
 
 - **Must:** whether the brand uses illustration at all, as picked on the options board; if yes, the style rules taken from the picked sample (line weight as a share of shape height, corner radius, fill, color, perspective, level of detail), the technical drawing standard for products if relevant, examples, and wrong use. If no, one page that says so and what is used instead. Considered directions either way.
 - **Acceptance:** every rule can be measured on the picked sample; every illustration in the book follows it.
 
-### 10 Image world
+### 11 Image world
 
 - **Must:**
   - How every image states what it is (for example a label: PHOTO, RENDER, ILLUSTRATION, with subject and place).
@@ -105,12 +207,12 @@ How areas are marked on a page and in an interface: frames, hairlines, corner de
   - Portrait standard if people appear: identical framing, ground, light and treatment; current portraits sorted into "meets the standard" and "to be retaken" with the reason for each.
   - Reference photos that are not the brand's own are labeled "REFERENCE · NOT [BRAND]".
   - The stock and generated imagery rule (see `../standards.md`), with a before-and-after example and a wrong-use page of real examples (openly licensed, or generated with `scripts/image_gen.py` and labeled `GENERATED · WRONG USE`).
-  - Where the brand has no photograph of a type yet, a generated example that follows the type's rules, labeled `GENERATED · EXAMPLE` and listed in chapter 13 under Still needed (see `imagery.md`).
+  - Where the brand has no photograph of a type yet, a generated example that follows the type's rules, labeled `GENERATED · EXAMPLE` and listed in chapter 14 under Still needed (see `imagery.md`).
   - A shot list for the first real shoot: subject, framing, where used, which current image it replaces.
   - Considered directions: the photography cards not picked, with their reasons.
 - **Acceptance:** every example is labeled; no image is presented as the brand's own if it is not; every generated image has its sidecar record and appears in `imagery.generated`.
 
-### 11 Voice
+### 12 Voice
 
 - **Must:** the principles (from chapter 01) applied to writing, each with a real before and after; approved lines (tagline, signatures, boilerplate) quoted exactly; words to use and words never to use; the claims rule (published claims only, with their exact wording and their boundary sentence where a figure needs one); spelling and style conventions (for example American or British English, number formats, dates).
 - **Acceptance:** every claim in the book's example copy is in `voice.publishedClaims` or marked as a placeholder; `scripts/banned_words.py` passes.
@@ -119,15 +221,15 @@ How areas are marked on a page and in an interface: frames, hairlines, corner de
 
 ## Part 4 · Application
 
-### 12 In use
+### 13 In use
 
 Real surfaces, built with the system, each shown whole.
 
-- **Must:** the website header (at top of page and after scrolling, dark and light) and hero; a presentation cover and one content slide; a social post and the social avatar; an email signature or a document header; one print item if the brand prints. Each annotated with the sizes and files it uses. Physical surfaces (poster, sign, card, packaging, screen in a room) may be shown as mockups: a generated empty scene with the real logo or layout placed by `scripts/place_logo.py`, labeled `MOCKUP · GENERATED SCENE` (see `imagery.md`).
+- **Must:** the website header (at top of page and after scrolling, dark and light) and hero; a presentation cover and one content slide, built from the layouts and the slide logo rule in chapter 09; a social post and the social avatar; an email signature or a document header; one print item if the brand prints. Each annotated with the sizes and files it uses. Physical surfaces (poster, sign, card, packaging, screen in a room) may be shown as mockups: a generated empty scene with the real logo or layout placed by `scripts/place_logo.py`, labeled `MOCKUP · GENERATED SCENE` (see `imagery.md`).
 - **Acceptance:** every surface follows the logo's Which-form table and the header standard; nothing is cropped unless the crop is the point of the page.
 - **Mockups use only approved content.** Navigation labels, page structure and every line of copy come from the live site or from `voice` in `brand.json`. A figure, status or location that is not published is a placeholder, marked as one. `scripts/claims_check.py` reads the mockups whole, including menus and hidden panels.
 
-### 13 Open items
+### 14 Open items
 
 The honest end of the book.
 
@@ -142,5 +244,5 @@ The honest end of the book.
 
 ## Contents and separators
 
-- A Contents page after the cover lists the four parts and the thirteen chapters with page numbers, generated at build time from the chapter list (never typed by hand).
+- A Contents page after the cover lists the four parts and the fourteen chapters with page numbers, generated at build time from the chapter list (never typed by hand).
 - Each part opens with a separator page; each separator lists the chapters in its part, also generated.

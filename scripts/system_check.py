@@ -110,8 +110,8 @@ def load_system(tokens_path, brand_path):
         for c in col.get('palette', []):
             if isinstance(c, dict) and c.get('hex'):
                 colors.add(hex_rgb(c['hex']))
-        # colors the book may use on its own pages only (the wrong-use marker, tints)
-        extra = [col.get('guideOnly', []), col.get('tints', []), col.get('functional', [])]
+        # colors the book may use on its own pages only (the wrong-use marker, tints, chart slots)
+        extra = [col.get('guideOnly', []), col.get('tints', []), col.get('functional', []), col.get('chart', {})]
         extra += [v for k, v in b.items() if k.lower().startswith('guide')]
         for h in re.findall(r'#[0-9A-Fa-f]{6}\b', json.dumps(extra)):
             colors.add(hex_rgb(h))
