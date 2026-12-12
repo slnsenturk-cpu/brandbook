@@ -57,9 +57,12 @@ To audit, you need the guideline the agency sent you (PDF or link) and their log
 
 ### Option 1: Claude app, no terminal
 1. Download `brandbook.zip` from [Releases](https://github.com/slnsenturk-cpu/brandbook/releases).
-2. In Claude, open Settings > Capabilities > Skills, choose Upload skill and pick the zip.
+2. In Claude, open Plugins in the left sidebar, choose Add > Upload plugin and pick the zip.
 3. Start a new chat, attach your logo files and write:
    "Build a brand guideline from these logos."
+
+**For a Claude Team or Enterprise organization:** an owner can add it for everyone
+in Organization settings > Library > Plugins > Add plugins > Upload a file.
 
 ### Option 2: Claude Code
 1. Install [Claude Code](https://docs.claude.com/en/docs/claude-code/overview).
