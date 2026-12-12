@@ -1,4 +1,55 @@
-# Generated imagery
+# Imagery: direction options and generated images
+
+Two parts: the direction options the person picks from before any chapter is written, and the images the skill can generate for the book.
+
+## Direction options
+
+After the logo is measured (intake) and before any chapter is written, the person picks a direction for iconography, illustration and photography from one options board. Each direction becomes the rules of its chapter (07, 09, 10); the ones not picked are kept on that chapter's Considered directions page.
+
+### What every option carries
+
+- Two or three options per area, never one: a single option is a decision made for the person.
+- A short reason, one or two sentences, tied to something measured or stated: the logo's stroke weight, corner radius, width or palette as `scripts/logo_inspect.py --measure` reports them (`mark_stroke_over_mark`, `letter_stroke_over_letters`, `w_h`, colors), corners read from the SVG (the radius at bar ends and joins), or the audience the strategy names. "Feels modern" is not a reason.
+- What it gives up, in the same reason when it matters. The person picks better when the cost is on the card.
+- The best fit marked `"recommended": true`, so an unattended run has a pick and an attended one has a recommendation.
+
+### Iconography
+
+Render the same ten icons from three real, openly licensed sets in the brand colors:
+
+```bash
+python scripts/direction_board.py icons --out options/icons --sets lucide phosphor:bold tabler:1.5
+```
+
+- The default ten (home, search, user, settings, mail, calendar, download, chart, lock, arrow right) cover navigation, actions and data. Swap in icons the brand needs (`--icons`, and `--map names.json` where a set names one differently); keep the same ten across all three sets.
+- Choose sets and variants that differ in a way the logo makes relevant: stroke weight against the mark's stroke, rounded against square terminals against the logo's corners, outline against fill. Phosphor takes a weight (`phosphor:bold`); stroke sets take a stroke width (`tabler:1.5`).
+- The script pins each set to the version it downloads and records the license from the set's own `package.json` in `sets.json`. That record goes into the chapter. Files stay as published; color and stroke width are applied on the board.
+- The board measures each set's stroke on the rendered icons as a share of the icon box. Quote it in the reason next to the logo's stroke.
+
+### Illustration
+
+- "None" is always one option: no illustration, with what carries the pages instead (photography, the mark, the brand world).
+- Every other option is a small SVG sample (about 428 x 240) drawn from the logo's geometry and palette: the mark's angles, its stroke as a share of the shape's height, its corner radius, its colors and at most one tint. Draw it yourself in SVG; never ask an image model for it, and never trace or reuse the logo itself as the illustration.
+- Each sample shows one scene the brand will actually need (a product, a route, a step), so the style is judged at work.
+
+### Photography
+
+- Each direction is a card: light, framing, subject, color grade, and a strip of grade swatches.
+- Generated examples are added only when an image API key is set and the person says yes to the credits (principle 9): tell them the count and the service first. They are labeled `GENERATED · EXAMPLE` on the board and follow every rule under "Writing prompts" below. With no key, or no yes, the cards stand alone.
+
+### The board and the pick
+
+Write `options/directions.json` (brand colors, the measured traits, the palette and the three areas with their options), then:
+
+```bash
+python scripts/direction_board.py render options/directions.json --out options/board.html --png options/board.png
+```
+
+- Send the board image and ask for the three picks in one message, in the same one-round style as the intake: one question per area, the options by letter, the recommended one first. The person can also combine or reject; record what they say.
+- When no one answers, set `"unattended": true`, which lists each recommended pick and its reason at the top of the board, and go on with those picks. Put them in the Assumptions list as well.
+- Record each area in `brand.json` under `directions`: the options with their reasons, the pick, who picked it (`person` or `assumed`) and the date.
+
+## Generated images
 
 The skill can generate three kinds of image for the book. In every one of them the logo is placed from the source files and never generated, and every generated image is labeled as generated.
 
@@ -8,15 +59,15 @@ The skill can generate three kinds of image for the book. In every one of them t
 | `wrong-use` | Real examples of the imagery the brand never uses (the banned list) | The Image world wrong-use page |
 | `mockup-scene` | An empty surface (poster, screen, card, sign) for the logo and layouts to be placed on | Chapter 12 In use, labeled `MOCKUP` |
 
-## Before generating
+### Before generating
 
 1. **Check the service.** `python scripts/image_gen.py plan jobs.json` tells you how many images the jobs make and which service will run them (OpenAI or Gemini, picked from `OPENAI_API_KEY` or `GEMINI_API_KEY`). With no key, use `prompts` mode and give the person the prompts.
 2. **Ask before spending.** Generation spends the person's API credits. Tell them the number of images, the service, and what each set is for; run with `--yes` only after they agree. Generate a small first batch (one image per job), show it, then generate the rest.
 3. **Write the jobs from the book's rules, not from taste.** Each prompt is built from `brand.json`: the image type, light, angle, crop and color treatment the Image world chapter sets. A prompt that cannot cite a rule is decoration.
 
-## Writing prompts
+### Writing prompts
 
-### image-world
+#### image-world
 Describe the subject, the light, the angle, the crop and the color treatment exactly as the chapter states them. Then add the constraints that keep it honest:
 
 - no logos, no text, no lettering, no signage;
@@ -26,10 +77,10 @@ Describe the subject, the light, the angle, the crop and the color treatment exa
 Example:
 > Close detail of brushed aluminium and a matte black polymer edge, soft overcast north light from the left, camera at 30 degrees, shallow depth of field, cropped from the top-left corner so two edges leave the frame, desaturated with a slight cool cast. No text, no logos, no people.
 
-### wrong-use
+#### wrong-use
 Ask for the banned subject plainly and generically, so the page shows what to avoid: "glowing blue circuit board with light streaks", "blue hologram of a human brain over a network", "handshake over a glowing globe". Never ask for a competitor's or any real organization's imagery. Each result becomes a tile with the usual two-line caption (`× what is wrong` / `Instead: …`).
 
-### mockup-scene
+#### mockup-scene
 Ask for the scene with the surface empty, flat and well lit, seen from the front or at a modest angle: "a blank matte white poster on a concrete wall, straight-on view, soft daylight, nothing printed on it". Then place the real logo or layout with:
 
 ```bash
@@ -41,7 +92,7 @@ Read the four corners of the surface from the scene (top-left, top-right, bottom
 
 Never ask the model to draw the logo, the wordmark or the brand's lettering into the scene, and never send the logo to an edit endpoint: any model redraws what it is given.
 
-## After generating
+### After generating
 
 - Look at every image before it goes into the book. Reject it if it contains text or letter-like marks, a logo, an identifiable person, a recognizable real product or place, or anything that contradicts the brand's own facts.
 - Keep each image's sidecar `.json` (service, model, prompt, date). Add the image to `imagery.generated` in `brand.json`.

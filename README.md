@@ -27,7 +27,8 @@ brandbook/
 │   │                            wrong use, tables, contrast, motion, claims, imagery
 │   ├── build/intake.md          what to collect and measure before building
 │   ├── build/chapters.md        the 13 chapters, each with what it must contain and how it is accepted
-│   ├── build/imagery.md         generated examples, wrong-use images and mockups, with the real logo placed
+│   ├── build/imagery.md         direction options for icons, illustration and photography; generated examples,
+│   │                            wrong-use images and mockups, with the real logo placed
 │   ├── build/production.md      files, page template, PDF export, the check loop
 │   ├── audit/process.md         how to read and measure a delivered book
 │   ├── audit/rubric.md          nine scored areas, 0 to 4, weighted to 100
@@ -43,6 +44,7 @@ brandbook/
 │   ├── claims_check.py          every figure and status in example copy and mockups against what is published
 │   ├── audit_pdf.py             the audit as one PDF: every finding beside its page, the problem outlined
 │   ├── share_package.py         zips the HTML book with every file it uses, then opens it to prove nothing is missing
+│   ├── direction_board.py       one options board: the same icons from three open sets, illustration samples, photo directions
 │   ├── image_gen.py             generates images with OpenAI or Gemini, or writes the prompts
 │   └── place_logo.py            places the real logo file on a mockup scene, in perspective
 └── assets/
@@ -101,6 +103,8 @@ python scripts/system_check.py guidelines.html --tokens tokens.css --brand brand
 python scripts/claims_check.py guidelines.html --brand brand.json
 python scripts/audit_pdf.py audit/ --out audit.pdf
 python scripts/share_package.py guidelines.html --out guidelines-share.zip
+python scripts/direction_board.py icons --out options/icons --sets lucide phosphor:bold tabler:1.5
+python scripts/direction_board.py render options/directions.json --out options/board.html --png options/board.png
 python scripts/image_gen.py plan imagery/jobs.json
 python scripts/image_gen.py run imagery/jobs.json --out imagery/generated --yes
 python scripts/place_logo.py scene.png logo/source/lockup.svg --corners "x1,y1 x2,y2 x3,y3 x4,y4" --out mockup.png

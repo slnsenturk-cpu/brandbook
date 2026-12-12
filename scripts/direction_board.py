@@ -1,0 +1,308 @@
+#!/usr/bin/env python3
+"""Direction options board for iconography, illustration and photography.
+
+Two steps:
+
+  direction_board.py icons --out options/icons [--sets lucide phosphor:bold tabler:1.5]
+                           [--icons home search user ...] [--map names.json]
+  direction_board.py render options/directions.json --out options/board.html [--png options/board.png]
+
+icons    downloads the same icons from each openly licensed set (pinned to the
+         version jsDelivr resolves today) and writes sets.json with each set's
+         package, version and license as published in its package.json.
+         A set may carry a variant: phosphor:<weight> (thin, light, regular,
+         bold, fill, duotone) or <stroke set>:<stroke width> (lucide:1.5).
+         The downloaded files are kept as published; recoloring and stroke
+         width are applied on the board.
+render   draws one board from directions.json (see references/build/imagery.md,
+         Direction options): one row each for iconography, illustration and
+         photography, two or three options per row, each with its reason.
+         Mark the best fit in each row with "recommended": true. With
+         "unattended": true the board lists those picks and their reasons
+         at the top, for a run nobody answers.
+         Icons are drawn in the brand colors; the stroke of each set is
+         measured on the rendered icons as a share of the icon box.
+
+Needs network for icons, and Playwright for --png.
+"""
+import argparse, html, json, os, re, sys, urllib.request
+
+CONCEPTS = ['home', 'search', 'user', 'settings', 'mail', 'calendar', 'download', 'chart', 'lock', 'arrow-right']
+
+SETS = {
+    'lucide': {'pkg': 'lucide-static', 'path': 'icons/{n}.svg', 'kind': 'stroke',
+               'names': {'home': 'house', 'settings': 'settings', 'chart': 'chart-column'}},
+    'phosphor': {'pkg': '@phosphor-icons/core', 'path': 'assets/{w}/{n}{s}.svg', 'kind': 'fill',
+                 'names': {'home': 'house', 'search': 'magnifying-glass', 'settings': 'gear', 'mail': 'envelope',
+                           'download': 'download-simple', 'chart': 'chart-bar'}},
+    'tabler': {'pkg': '@tabler/icons', 'path': 'icons/outline/{n}.svg', 'kind': 'stroke',
+               'names': {'chart': 'chart-bar'}},
+}
+CDN = 'https://cdn.jsdelivr.net/npm/{pkg}@{ver}/{path}'
+
+
+def get(url, as_json=False):
+    with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'brandbook-skill'}), timeout=30) as r:
+        data = r.read().decode('utf-8')
+    return json.loads(data) if as_json else data
+
+
+def parse_set(spec):
+    name, _, variant = spec.partition(':')
+    if name not in SETS:
+        sys.exit(f'unknown set {name}; known: {", ".join(SETS)}')
+    return name, variant
+
+
+def cmd_icons(a):
+    names_override = json.load(open(a.map)) if a.map else {}
+    os.makedirs(a.out, exist_ok=True)
+    manifest, missing = {}, []
+    for spec in a.sets:
+        name, variant = parse_set(spec)
+        s = SETS[name]
+        ver = get(f'https://data.jsdelivr.com/v1/packages/npm/{s["pkg"]}/resolved', True)['version']
+        pkg = get(CDN.format(pkg=s['pkg'], ver=ver, path='package.json'), True)
+        key = spec.replace(':', '-')
+        folder = os.path.join(a.out, key)
+        os.makedirs(folder, exist_ok=True)
+        weight = variant if name == 'phosphor' and variant else 'regular'
+        stroke = float(variant) if s['kind'] == 'stroke' and variant else None
+        files = {}
+        for c in a.icons:
+            n = names_override.get(c, {}).get(name) or s['names'].get(c, c)
+            path = s['path'].format(n=n, w=weight, s='' if weight == 'regular' else f'-{weight}')
+            url = CDN.format(pkg=s['pkg'], ver=ver, path=path)
+            try:
+                svg = get(url)
+            except Exception as e:
+                missing.append(f'{spec} {c} ({n}): {e}')
+                continue
+            open(os.path.join(folder, f'{c}.svg'), 'w', encoding='utf-8').write(svg)
+            files[c] = url
+        manifest[key] = {'set': name, 'variant': variant or None, 'package': s['pkg'], 'version': ver,
+                         'license': pkg.get('license'), 'homepage': pkg.get('homepage'),
+                         'kind': s['kind'], 'weight': weight if name == 'phosphor' else None,
+                         'stroke': stroke, 'files': files}
+        print(f'{key}: {s["pkg"]}@{ver}, license {pkg.get("license")}, {len(files)}/{len(a.icons)} icons')
+    json.dump({'icons': a.icons, 'sets': manifest}, open(os.path.join(a.out, 'sets.json'), 'w'), indent=1)
+    for m in missing:
+        print('! missing', m)
+    if missing:
+        print('Pass --map names.json ({"concept": {"set": "icon-name"}}) to name them in that set.')
+        sys.exit(1)
+
+
+def inline_svg(path, size, stroke=None):
+    s = open(path, encoding='utf-8').read()
+    s = re.sub(r'<\?xml.*?\?>|<!--.*?-->', '', s, flags=re.S)
+    s = re.sub(r'\s(width|height|class)="[^"]*"', '', s, count=3)
+    if stroke:
+        s = re.sub(r'stroke-width="[^"]*"', f'stroke-width="{stroke}"', s)
+    style = f'width:{size}px;height:{size}px'
+    s = s.replace('<svg', f'<svg style="{style}"' + (f' data-stroke="{stroke}"' if stroke else ''), 1)
+    return s
+
+
+CSS = """
+*{box-sizing:border-box;margin:0}
+body{background:var(--ground);color:var(--ink);font:16px/1.45 var(--font);width:1920px;padding:64px 72px 72px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:48px;padding-bottom:32px;border-bottom:1px solid var(--line)}
+header img{height:56px;display:block}
+header h1{font-size:40px;font-weight:600;letter-spacing:-.01em;margin-top:24px}
+header p{max-width:760px;color:var(--muted);margin-top:8px}
+.traits{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;max-width:760px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;white-space:nowrap}
+.chip b{font-weight:600}
+.sw{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px;border:1px solid var(--line)}
+section{display:grid;grid-template-columns:260px 1fr;gap:40px;padding:40px 0;border-bottom:1px solid var(--line)}
+section h2{font-size:24px;font-weight:600}
+section .q{color:var(--muted);margin-top:8px;font-size:15px}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:16px;position:relative}
+.card.rec{border:2px solid var(--primary);padding:23px}
+.id{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tag{position:absolute;top:20px;right:20px;font-size:12px;font-weight:600;background:var(--primary);color:var(--on-primary);border-radius:999px;padding:3px 10px}
+.card h3{font-size:20px;font-weight:600;line-height:1.25}
+.reason{font-size:15px}
+.meta{font-size:12px;color:var(--muted);font-family:ui-monospace,Menlo,monospace;margin-top:auto}
+.icons{display:grid;grid-template-columns:repeat(5,1fr);gap:18px 0;justify-items:center;padding:20px 0;background:var(--ground);border-radius:8px}
+.icons.dark{background:var(--ink)}
+.inline{display:flex;align-items:center;gap:8px;font-size:16px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;width:max-content}
+.sample{height:240px;border-radius:8px;overflow:hidden;background:var(--ground);display:flex;align-items:center;justify-content:center}
+.sample svg,.sample img{width:100%;height:100%;display:block;object-fit:cover}
+.none{color:var(--muted);font-size:15px;text-align:center;padding:24px;border:1px dashed var(--line);width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+dl{display:grid;grid-template-columns:112px 1fr;gap:6px 12px;font-size:15px}
+dt{color:var(--muted)}
+.grade{display:flex;height:28px;border-radius:6px;overflow:hidden}
+.grade span{flex:1}
+.label{font-size:11px;font-weight:600;letter-spacing:.08em;font-family:ui-monospace,Menlo,monospace;color:var(--muted)}
+.picks{margin-top:32px;padding:20px 24px;border-left:4px solid var(--primary);background:var(--card);border-radius:0 12px 12px 0}
+.picks ul{margin-top:10px;padding-left:20px;display:grid;gap:6px;font-size:15px}
+footer{padding-top:24px;color:var(--muted);font-size:13px}
+"""
+
+
+def esc(s):
+    return html.escape(str(s or ''))
+
+
+def cmd_render(a):
+    base = os.path.dirname(os.path.abspath(a.directions))
+    d = json.load(open(a.directions, encoding='utf-8'))
+    out_dir = os.path.dirname(os.path.abspath(a.out))
+    rel = lambda p: os.path.relpath(os.path.join(base, p), out_dir)
+    b = d['brand']
+    c = b['colors']
+    var = {'ground': c.get('ground', '#FFFFFF'), 'ink': c.get('ink', '#111111'), 'primary': c['primary'],
+           'on-primary': c.get('onPrimary', '#FFFFFF'), 'muted': c.get('muted', '#5C5C5C'),
+           'line': c.get('line', '#D9D9D9'), 'card': c.get('card', '#FFFFFF'),
+           'font': b.get('font', 'system-ui, -apple-system, "Segoe UI", sans-serif')}
+    root = ':root{' + ';'.join(f'--{k}:{v}' for k, v in var.items()) + '}'
+    traits = ''.join(f'<span class="chip">{esc(k)} <b>{esc(v)}</b></span>' for k, v in b.get('traits', {}).items())
+    traits += ''.join(f'<span class="chip"><span class="sw" style="background:{v}"></span>{esc(k)} {esc(v)}</span>'
+                      for k, v in b.get('palette', {}).items())
+
+    def card(o, inner, meta=''):
+        rec = ' rec' if o.get('recommended') else ''
+        tag = '<span class="tag">Fits best</span>' if o.get('recommended') else ''
+        return (f'<div class="card{rec}">{tag}<div class="id">Option {esc(o["id"])}</div><h3>{esc(o["title"])}</h3>'
+                f'{inner}<p class="reason">{esc(o["reason"])}</p>' + (f'<div class="meta">{meta}</div>' if meta else '') + '</div>')
+
+    rows = []
+    ic = d.get('iconography')
+    if ic:
+        icon_dir = os.path.join(base, ic['icons'])
+        sets = json.load(open(os.path.join(icon_dir, 'sets.json')))
+        cards = []
+        for o in ic['options']:
+            key = o['set'].replace(':', '-')
+            m = sets['sets'][key]
+            color = o.get('color', c['primary'])
+            stroke = m.get('stroke')
+            grid = ''.join(inline_svg(os.path.join(icon_dir, key, f'{n}.svg'), 40, stroke) for n in sets['icons'] if n in m['files'])
+            dark = ''.join(inline_svg(os.path.join(icon_dir, key, f'{n}.svg'), 32, stroke) for n in sets['icons'][:5] if n in m['files'])
+            first = next(iter(m['files']))
+            inline = inline_svg(os.path.join(icon_dir, key, f'{o.get("inlineIcon", first)}.svg'), 20, stroke)
+            inner = (f'<div class="icons" style="color:{color}">{grid}</div>'
+                     f'<div class="icons dark" style="color:{c.get("onInk", var["ground"])};grid-template-columns:repeat(5,1fr)">{dark}</div>'
+                     f'<div class="inline" style="color:{var["ink"]}"><span style="color:{color};display:flex">{inline}</span>{esc(o.get("inlineText", "Next step"))}</div>')
+            variant = f', {m["weight"]}' if m.get('weight') else (f', stroke {stroke}' if stroke else '')
+            meta = (f'{esc(m["package"])}@{esc(m["version"])}{esc(variant)} · license {esc(m["license"])}'
+                    f' · <span data-measure="{key}">stroke</span>')
+            cards.append(f'<div data-set="{key}">' + card(o, inner, meta) + '</div>')
+        rows.append(('Iconography', ic.get('question', 'The same ten icons from each set, in the brand colors.'), cards))
+    il = d.get('illustration')
+    if il:
+        cards = []
+        for o in il['options']:
+            if o.get('sample'):
+                p = os.path.join(base, o['sample'])
+                art = open(p, encoding='utf-8').read() if p.endswith('.svg') else '<img src="%s">' % esc(rel(o['sample']))
+                inner = f'<div class="sample">{art}</div>'
+            else:
+                inner = f'<div class="sample"><div class="none">{esc(o.get("instead", "No illustration."))}</div></div>'
+            cards.append(card(o, inner, esc(o.get('meta', ''))))
+        rows.append(('Illustration', il.get('question', 'Small samples drawn from the logo geometry and palette.'), cards))
+    ph = d.get('photography')
+    if ph:
+        cards = []
+        for o in ph['options']:
+            img = ''
+            if o.get('image'):
+                img = (f'<div class="sample"><img src="{esc(rel(o["image"]))}"></div>'
+                       f'<div class="label">{esc(o.get("imageLabel", "GENERATED · EXAMPLE"))}</div>')
+            grade = ''.join(f'<span style="background:{g}"></span>' for g in o.get('gradeSwatches', []))
+            inner = (img + '<dl>' + ''.join(f'<dt>{k}</dt><dd>{esc(o.get(f))}</dd>' for k, f in
+                     (('Light', 'light'), ('Framing', 'framing'), ('Subject', 'subject'), ('Color grade', 'grade'))) +
+                     '</dl>' + (f'<div class="grade">{grade}</div>' if grade else ''))
+            cards.append(card(o, inner))
+        rows.append(('Photography', ph.get('question', 'Each direction as light, framing, subject and color grade.'), cards))
+
+    logo = f'<img src="{esc(rel(b["logo"]))}" alt="">' if b.get('logo') else ''
+    picks = ''
+    if d.get('unattended'):
+        items = []
+        for t, key in (('Iconography', 'iconography'), ('Illustration', 'illustration'), ('Photography', 'photography')):
+            for o in (d.get(key) or {}).get('options', []):
+                if o.get('recommended'):
+                    items.append(f'<li><b>{t}: option {esc(o["id"])}, {esc(o["title"])}.</b> {esc(o["reason"])}</li>')
+        picks = ('<div class="picks"><div class="id">Picked without an answer, the person can change any of these</div>'
+                 f'<ul>{"".join(items)}</ul></div>')
+    body = ''.join(f'<section><div><h2>{t}</h2><p class="q">{esc(q)}</p></div><div class="opts">{"".join(cs)}</div></section>'
+                   for t, q, cs in rows)
+    doc = (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>{esc(b["name"])} · Direction options</title>'
+           f'<style>{root}{CSS}</style></head><body><header><div>{logo}<h1>Direction options</h1>'
+           f'<p>{esc(d.get("intro", "Pick one option in each row. Each reason points to a measured trait of the logo or to the stated audience."))}</p></div>'
+           f'<div class="traits">{traits}</div></header>{picks}{body}<footer>{esc(d.get("footer", ""))}</footer>'
+           f'<script>{MEASURE_JS}</script></body></html>')
+    open(a.out, 'w', encoding='utf-8').write(doc)
+    print('wrote', a.out)
+    if a.png:
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as p:
+            br = p.chromium.launch()
+            pg = br.new_page(viewport={'width': 1920, 'height': 1200}, device_scale_factor=1)
+            pg.goto('file://' + os.path.abspath(a.out))
+            pg.wait_for_function('window.__measured === true', timeout=30000)
+            measured = pg.evaluate('window.__strokes')
+            pg.screenshot(path=a.png, full_page=True)
+            br.close()
+        print('wrote', a.png)
+        for k, v in measured.items():
+            print(f'  {k}: stroke {v}% of the icon box')
+
+
+# Stroke of each set, measured on the rendered icons: 2 x ink area / ink boundary,
+# as a share of the icon box, median over the set's icons.
+MEASURE_JS = r"""
+(async () => {
+  const out = {};
+  for (const card of document.querySelectorAll('[data-set]')) {
+    const key = card.dataset.set, vals = [];
+    for (const svg of card.querySelectorAll('.icons:not(.dark) svg')) {
+      const S = 240, cl = svg.cloneNode(true);
+      cl.setAttribute('width', S); cl.setAttribute('height', S); cl.removeAttribute('style');
+      cl.setAttribute('color', '#000');
+      if (svg.dataset.stroke) cl.querySelectorAll('*').forEach(e => e.setAttribute('stroke-width', svg.dataset.stroke));
+      cl.setAttribute('stroke-width', svg.dataset.stroke || cl.getAttribute('stroke-width') || '');
+      const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(cl)], {type: 'image/svg+xml'}));
+      const img = new Image(); img.src = url; await img.decode();
+      const cv = document.createElement('canvas'); cv.width = cv.height = S;
+      const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, S, S);
+      const a = cx.getImageData(0, 0, S, S).data, ink = i => a[i * 4 + 3] > 128;
+      let A = 0, P = 0;
+      for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) {
+        const i = y * S + x; if (!ink(i)) continue; A++;
+        if (!ink(i - 1) || !ink(i + 1) || !ink(i - S) || !ink(i + S)) P++;
+      }
+      if (P) vals.push(2 * A / P / S * 100);
+    }
+    vals.sort((p, q) => p - q);
+    const med = vals.length ? vals[Math.floor(vals.length / 2)] : 0;
+    out[key] = Math.round(med * 10) / 10;
+    card.querySelector('[data-measure]').textContent = 'stroke ' + out[key] + '% of the box';
+  }
+  window.__strokes = out; window.__measured = true;
+})();
+"""
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest='cmd', required=True)
+    i = sub.add_parser('icons')
+    i.add_argument('--out', required=True)
+    i.add_argument('--sets', nargs='+', default=['lucide', 'phosphor', 'tabler'])
+    i.add_argument('--icons', nargs='+', default=CONCEPTS)
+    i.add_argument('--map')
+    r = sub.add_parser('render')
+    r.add_argument('directions')
+    r.add_argument('--out', required=True)
+    r.add_argument('--png')
+    a = ap.parse_args()
+    cmd_icons(a) if a.cmd == 'icons' else cmd_render(a)
+
+
+if __name__ == '__main__':
+    main()

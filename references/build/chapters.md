@@ -11,6 +11,8 @@ Thirteen chapters in four parts. The parts are what the reader navigates by; eac
 
 Every chapter that sets rules ends with a wrong-use page in the standard template. Each page follows the composition rules. A chapter may be skipped only when the brand has nothing in that area (for example no illustration at all); say so on the Contents page rather than leaving a gap.
 
+Iconography (07), Illustration (09) and Image world (10) start from the direction the person picked on the options board (see `imagery.md`, Direction options): the pick becomes the chapter's rules, and the chapter ends with a **Considered directions** page showing the options not picked, each with its sample and its reason, and the reason for the pick. It shows why the rules are what they are, so a later team does not reopen the choice without new facts.
+
 Below, "must" lists what a reviewer will look for. "Acceptance" is how you know the chapter is done.
 
 ---
@@ -74,8 +76,8 @@ How areas are marked on a page and in an interface: frames, hairlines, corner de
 
 ### 07 Iconography
 
-- **Must:** the icon set (its source, license and file list) or the drawing rules if the brand draws its own (grid, stroke, corner, terminal); sizes in whole pixels; icons next to text; states; wrong use.
-- **Acceptance:** every icon in the book comes from the set at a stated size.
+- **Must:** the picked icon set (its source, pinned version, license and file list from `sets.json`, plus the weight or stroke width chosen) or the drawing rules if the brand draws its own (grid, stroke, corner, terminal); its stroke measured against the logo's; sizes in whole pixels; icons next to text; states; wrong use; Considered directions.
+- **Acceptance:** every icon in the book comes from the set at a stated size and stroke; the license on the page matches `sets.json`.
 
 ### 08 Motion
 
@@ -92,18 +94,20 @@ How areas are marked on a page and in an interface: frames, hairlines, corner de
 
 ### 09 Illustration
 
-- **Must:** whether the brand uses illustration at all; if yes, the style rules (line, fill, color, perspective, level of detail), the technical drawing standard for products if relevant, examples, and wrong use. If no, one page that says so and what is used instead.
+- **Must:** whether the brand uses illustration at all, as picked on the options board; if yes, the style rules taken from the picked sample (line weight as a share of shape height, corner radius, fill, color, perspective, level of detail), the technical drawing standard for products if relevant, examples, and wrong use. If no, one page that says so and what is used instead. Considered directions either way.
+- **Acceptance:** every rule can be measured on the picked sample; every illustration in the book follows it.
 
 ### 10 Image world
 
 - **Must:**
   - How every image states what it is (for example a label: PHOTO, RENDER, ILLUSTRATION, with subject and place).
-  - One page per image type the brand uses (product, detail, material, place, people), each with real examples and the shooting or rendering rules (light, angle, crop, color treatment).
+  - One page per image type the brand uses (product, detail, material, place, people), each with real examples and the shooting or rendering rules (light, angle, crop, color treatment), taken from the photography direction picked on the options board.
   - Portrait standard if people appear: identical framing, ground, light and treatment; current portraits sorted into "meets the standard" and "to be retaken" with the reason for each.
   - Reference photos that are not the brand's own are labeled "REFERENCE · NOT [BRAND]".
   - The stock and generated imagery rule (see `../standards.md`), with a before-and-after example and a wrong-use page of real examples (openly licensed, or generated with `scripts/image_gen.py` and labeled `GENERATED · WRONG USE`).
   - Where the brand has no photograph of a type yet, a generated example that follows the type's rules, labeled `GENERATED · EXAMPLE` and listed in chapter 13 under Still needed (see `imagery.md`).
   - A shot list for the first real shoot: subject, framing, where used, which current image it replaces.
+  - Considered directions: the photography cards not picked, with their reasons.
 - **Acceptance:** every example is labeled; no image is presented as the brand's own if it is not; every generated image has its sidecar record and appears in `imagery.generated`.
 
 ### 11 Voice

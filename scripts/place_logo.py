@@ -6,7 +6,7 @@
 
 corners: the four corners of the surface in the scene (top-left, top-right,
 bottom-right, bottom-left), in scene pixels. Look at the scene and read them off.
-The logo keeps its proportions (contain, default) and sits centred inside the
+The logo keeps its proportions (contain, default) and sits centered inside the
 surface with a margin; only a perspective transform is applied, so the drawing,
 colors and letterforms of the logo are unchanged.
 

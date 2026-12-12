@@ -377,6 +377,270 @@
         }
       }
     },
+    "directions": {
+      "type": "object",
+      "description": "the direction options board: what was offered, what was picked, and why",
+      "properties": {
+        "iconography": {
+          "type": "object",
+          "required": [
+            "options",
+            "pick",
+            "pickedBy",
+            "date"
+          ],
+          "properties": {
+            "options": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 3,
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "title",
+                  "reason"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "description": "tied to a measured logo trait or the stated audience"
+                  },
+                  "set": {
+                    "type": "string",
+                    "description": "iconography: set and variant, e.g. phosphor:bold"
+                  },
+                  "version": {
+                    "type": "string"
+                  },
+                  "license": {
+                    "type": "string",
+                    "description": "from the set's package.json, as sets.json records it"
+                  },
+                  "sample": {
+                    "type": "string",
+                    "description": "illustration: path of the SVG sample"
+                  },
+                  "light": {
+                    "type": "string"
+                  },
+                  "framing": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "grade": {
+                    "type": "string"
+                  },
+                  "image": {
+                    "type": "string",
+                    "description": "photography: generated example, labeled GENERATED · EXAMPLE"
+                  }
+                }
+              }
+            },
+            "pick": {
+              "type": "string",
+              "description": "id of the picked option; it becomes the chapter's rules"
+            },
+            "pickedBy": {
+              "enum": [
+                "person",
+                "assumed"
+              ],
+              "description": "assumed: picked in an unattended run, listed in Assumptions"
+            },
+            "date": {
+              "type": "string",
+              "format": "date"
+            },
+            "board": {
+              "type": "string",
+              "description": "path of the options board image"
+            }
+          }
+        },
+        "illustration": {
+          "type": "object",
+          "required": [
+            "options",
+            "pick",
+            "pickedBy",
+            "date"
+          ],
+          "properties": {
+            "options": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 3,
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "title",
+                  "reason"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "description": "tied to a measured logo trait or the stated audience"
+                  },
+                  "set": {
+                    "type": "string",
+                    "description": "iconography: set and variant, e.g. phosphor:bold"
+                  },
+                  "version": {
+                    "type": "string"
+                  },
+                  "license": {
+                    "type": "string",
+                    "description": "from the set's package.json, as sets.json records it"
+                  },
+                  "sample": {
+                    "type": "string",
+                    "description": "illustration: path of the SVG sample"
+                  },
+                  "light": {
+                    "type": "string"
+                  },
+                  "framing": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "grade": {
+                    "type": "string"
+                  },
+                  "image": {
+                    "type": "string",
+                    "description": "photography: generated example, labeled GENERATED · EXAMPLE"
+                  }
+                }
+              }
+            },
+            "pick": {
+              "type": "string",
+              "description": "id of the picked option; it becomes the chapter's rules"
+            },
+            "pickedBy": {
+              "enum": [
+                "person",
+                "assumed"
+              ],
+              "description": "assumed: picked in an unattended run, listed in Assumptions"
+            },
+            "date": {
+              "type": "string",
+              "format": "date"
+            },
+            "board": {
+              "type": "string",
+              "description": "path of the options board image"
+            }
+          }
+        },
+        "photography": {
+          "type": "object",
+          "required": [
+            "options",
+            "pick",
+            "pickedBy",
+            "date"
+          ],
+          "properties": {
+            "options": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 3,
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "title",
+                  "reason"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "description": "tied to a measured logo trait or the stated audience"
+                  },
+                  "set": {
+                    "type": "string",
+                    "description": "iconography: set and variant, e.g. phosphor:bold"
+                  },
+                  "version": {
+                    "type": "string"
+                  },
+                  "license": {
+                    "type": "string",
+                    "description": "from the set's package.json, as sets.json records it"
+                  },
+                  "sample": {
+                    "type": "string",
+                    "description": "illustration: path of the SVG sample"
+                  },
+                  "light": {
+                    "type": "string"
+                  },
+                  "framing": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "grade": {
+                    "type": "string"
+                  },
+                  "image": {
+                    "type": "string",
+                    "description": "photography: generated example, labeled GENERATED · EXAMPLE"
+                  }
+                }
+              }
+            },
+            "pick": {
+              "type": "string",
+              "description": "id of the picked option; it becomes the chapter's rules"
+            },
+            "pickedBy": {
+              "enum": [
+                "person",
+                "assumed"
+              ],
+              "description": "assumed: picked in an unattended run, listed in Assumptions"
+            },
+            "date": {
+              "type": "string",
+              "format": "date"
+            },
+            "board": {
+              "type": "string",
+              "description": "path of the options board image"
+            }
+          }
+        }
+      }
+    },
     "voice": {
       "type": "object",
       "properties": {

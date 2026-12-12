@@ -8,6 +8,10 @@ root group, strokes that will scale, and missing viewBox.
 
   logo_inspect.py <folder-or-file> [--json out.json] [--heights 16 24 32 40 48 60 72] [--measure]
 
+--measure also reports the typical stroke weight of the mark and of the
+letters, each as a share of its own height (2 x ink area / ink boundary), for
+the direction options to compare icon sets against.
+
 --heights prints, for each whole-pixel height, the width the logo renders at
 and the nearest whole-pixel height whose width is also a whole pixel, so the
 book can state sizes in whole pixels only.
@@ -107,6 +111,17 @@ def runs(profile):
     return out
 
 
+def stroke(m):
+    """Typical stroke width in px: 2 x ink area / ink boundary."""
+    import numpy as np
+    if not m.any():
+        return 0
+    pad = np.pad(m, 1)
+    inner = pad[1:-1, 1:-1] & pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:]
+    edge = int((m & ~inner).sum())
+    return 2 * int(m.sum()) / edge if edge else 0
+
+
 def measure(path):
     import numpy as np
     a = render_alpha(path)
@@ -119,7 +134,7 @@ def measure(path):
     prof = a.any(axis=0) if horizontal else a.any(axis=1)
     parts = runs(prof)
     if len(parts) < 2:
-        return {'form': 'single', 'w_h': round(w / h, 3)}
+        return {'form': 'single', 'w_h': round(w / h, 3), 'stroke_over_height': round(float(stroke(a) / h), 3)}
     gaps = [(parts[i + 1][0] - parts[i][1], i) for i in range(len(parts) - 1)]
     g, i = max(gaps)
     first = a[:, :parts[i][1]] if horizontal else a[:parts[i][1], :]
@@ -131,7 +146,9 @@ def measure(path):
     mark = ink_h(first)
     return {'form': 'horizontal' if horizontal else 'stacked', 'w_h': round(w / h, 3),
             'gap_over_letters': round(float(g / letters), 3) if letters else None,
-            'mark_over_letters': round(float(mark / letters), 3) if letters else None}
+            'mark_over_letters': round(float(mark / letters), 3) if letters else None,
+            'mark_stroke_over_mark': round(float(stroke(first) / mark), 3) if mark else None,
+            'letter_stroke_over_letters': round(float(stroke(second) / letters), 3) if letters else None}
 
 
 def compare(measured):
