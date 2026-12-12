@@ -16,7 +16,7 @@ It has two modes:
 
 ## Start with one intake question round
 
-Before any work, look at what the person already gave (files, links, the request) and ask for everything still missing **in one message**, never piece by piece across the job. Use the question tool (a form or a card) where the session has one, otherwise one short list. Ask only what is missing, and say what happens if it stays missing:
+Before any work, look at what the person already gave (files, links, the request) and ask for everything still missing **in one message**, never piece by piece across the job. Use the question tool (a form or a card) where the session has one, otherwise one short list. Ask only what is missing, and say what happens if it stays missing. Write the questions, and everything else you say to the person, without em dashes: use a period, a comma or a colon.
 
 - **Build:** the logo files in vector (required), the brand strategy, the live site URL, fonts and their licenses, existing colors, photography and renders, who decides brand questions.
 - **Audit:** everything the agency delivered (book and all asset files), the brief or contract scope (which phase, which chapters were promised), what the client is deciding (accept, revise, compare agencies), the live site URL.

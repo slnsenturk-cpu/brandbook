@@ -50,20 +50,38 @@ brandbook/
     └── brand.schema.json        the shape of brand.json, the single source of every value
 ```
 
-## Install
+## Get started
 
-```bash
-git clone https://github.com/slnsenturk-cpu/brandbook ~/.claude/skills/brandbook
-pip install playwright && python -m playwright install chromium   # for layout_check.py
-brew install poppler                                                # for pdf_pages.py (macOS)
-pip install opencv-python numpy                                     # for place_logo.py
-export OPENAI_API_KEY=...   # or GEMINI_API_KEY, optional: image generation
-```
+You need your logo files (SVG if you have them) and, if you have one, your website link.
+To audit, you need the guideline the agency sent you (PDF or link) and their logo files.
 
-Then, in Claude Code:
+### Option 1: Claude app, no terminal
+1. Download `brandbook.zip` from [Releases](https://github.com/slnsenturk-cpu/brandbook/releases).
+2. In Claude, open Settings > Capabilities > Skills, choose Upload skill and pick the zip.
+3. Start a new chat, attach your logo files and write:
+   "Build a brand guideline from these logos."
 
-- "Build a brand guideline from the logo files in ./logo"
-- "Audit the brand guideline our agency sent: ./delivery/guideline.pdf and ./delivery/logo"
+### Option 2: Claude Code
+1. Install [Claude Code](https://docs.claude.com/en/docs/claude-code/overview).
+2. Open Claude Code and paste:
+   "Install the brandbook skill from https://github.com/slnsenturk-cpu/brandbook and everything it needs."
+3. Put your logo files in a folder, open Claude Code in that folder and write:
+   "Build a brand guideline from the logo files in this folder."
+   or "Audit the brand guideline our agency sent: guideline.pdf and the logo folder."
+
+Claude asks everything it needs in one message before it starts.
+
+**Optional: generated images.** To have example images generated, add an OpenAI or
+Gemini API key. Claude always asks before spending credits.
+
+<details>
+<summary>Manual install (for developers)</summary>
+
+    git clone https://github.com/slnsenturk-cpu/brandbook ~/.claude/skills/brandbook
+    pip install playwright opencv-python numpy && python -m playwright install chromium
+    brew install poppler
+    export OPENAI_API_KEY=...   # or GEMINI_API_KEY, optional
+</details>
 
 ## Run the checks yourself
 
