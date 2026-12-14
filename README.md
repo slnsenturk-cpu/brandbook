@@ -70,8 +70,7 @@ To audit, you need the guideline the agency sent you (PDF or link) and their log
 ### Option 1: Claude app, no terminal
 1. Download `brandbook.zip` from [Releases](https://github.com/slnsenturk-cpu/brandbook/releases).
 2. In Claude, open Plugins in the left sidebar, choose Add > Upload plugin and pick the zip.
-3. Start a new chat, attach your logo files and write:
-   "Build a brand guideline from these logos."
+3. Start a new chat and attach your logo files. Then see What to write below.
 
 **For a Claude Team or Enterprise organization:** an owner can add it for everyone
 in Organization settings > Library > Plugins > Add plugins > Upload a file.
@@ -80,9 +79,7 @@ in Organization settings > Library > Plugins > Add plugins > Upload a file.
 1. Install [Claude Code](https://docs.claude.com/en/docs/claude-code/overview).
 2. Open Claude Code and paste:
    "Install the brandbook skill from https://github.com/slnsenturk-cpu/brandbook and everything it needs."
-3. Put your logo files in a folder, open Claude Code in that folder and write:
-   "Build a brand guideline from the logo files in this folder."
-   or "Audit the brand guideline our agency sent: guideline.pdf and the logo folder."
+3. Put your logo files in a folder and open Claude Code in that folder. Then see What to write below.
 
 **Or with the [skills](https://skills.sh) CLI,** for Claude Code, Cursor and the other coding agents the skills CLI supports:
 
@@ -93,7 +90,27 @@ skill is installed only into the folder you run the command in. The CLI copies t
 files only. At the start of a job the agent runs `scripts/setup_check.py` and asks
 before it installs the Python packages, Chromium and poppler the checks need.
 
-Claude asks everything it needs in one message before it starts.
+### What to write
+
+One sentence is enough. Claude asks for everything else it needs in one message.
+
+Build, in the Claude app: start a new chat, attach your logo files and write
+"Build a brand guideline from these logos."
+
+Build, in Claude Code: make an empty folder, put your logo files in it, open Claude Code
+in that folder and write "Build a brand guideline from the logo files in this folder."
+
+Audit: attach the guideline PDF, and the agency's logo files if you have them, and write
+"Audit this brand guideline and list what it gets wrong, leaves out or contradicts."
+
+### What happens next
+
+Build: Claude shows two or three directions each for icons, illustration and photography.
+You pick, and the book is built chapter by chapter. Claude stops for your review after every round.
+
+Audit: you get a scored report, a page-by-page list of findings, a revision list for the
+agency, and one PDF that shows each finding beside its page. With the PDF alone and no logo
+files, the audit reads the book and says what it could not check.
 
 **Optional: generated images.** To have example images generated, add an OpenAI or
 Gemini API key. Claude always asks before spending credits.
@@ -137,12 +154,13 @@ python scripts/place_logo.py scene.png logo/source/lockup.svg --corners "x1,y1 x
 
 ## Unreleased
 
-On main, not yet in a release zip; they ship in the next one. From [PR #1](https://github.com/slnsenturk-cpu/brandbook/pull/1) by akgoze.
+On main, not yet in a release zip; they ship in the next one. The first four come from [PR #1](https://github.com/slnsenturk-cpu/brandbook/pull/1) by akgoze.
 
 - **`scripts/setup_check.py`** lists what the other scripts need and is not installed (Python packages, Playwright's Chromium, poppler), with the scripts each item blocks and the commands that install it. A test keeps its lists in line with what each script imports.
 - **`requirements.txt`** names the Python packages the scripts need.
 - **"Check the setup first"** in SKILL.md: the agent runs `setup_check.py` at the start of a job and installs nothing without asking.
 - **Install with the skills CLI:** `npx skills add slnsenturk-cpu/brandbook -g`.
+- **README:** "What to write" and "What happens next" in Get started: the one sentence to start a build or an audit, and what comes back.
 
 ## What changed in v1.4.3
 
