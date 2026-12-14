@@ -5,7 +5,7 @@ A Claude Code skill for brand guidelines that hold up when someone actually uses
 It does two jobs:
 
 1. **Build.** You have a logo. The skill measures it, agrees the decisions with you, and builds a full brand guideline around it: 14 chapters in four parts, as a live HTML book and a PDF, with every rule stated as a number or a named file.
-2. **Audit.** An agency delivered your guideline. The skill reads every page, checks the book against the files it came with and against its own rules, and gives you one PDF holding three things: a scored report, every finding shown on the page it is about, and a polite revision list you can send to the agency.
+2. **Audit.** An agency delivered your guideline. The skill reads every page, checks the book against the files it came with and against its own rules, and gives you one PDF holding three things: a scored report in plain language, every finding shown on the page it is about, and a polite revision list you can send to the agency. When the book's source was delivered, a fourth: one fix prompt an agent can carry out on the book.
 
 Both modes share one set of standards, and Build ends by auditing its own book, so what it delivers has already passed the audit a client would run.
 
@@ -34,7 +34,7 @@ brandbook/
 │   ├── build/production.md      files, page template, PDF export, the check loop
 │   ├── audit/process.md         how to read and measure a delivered book
 │   ├── audit/rubric.md          nine scored areas, 0 to 4, weighted to 100
-│   └── audit/outputs.md         templates for the report, findings and revision request
+│   └── audit/outputs.md         templates for the report, findings, revision request and fix prompt
 ├── scripts/
 │   ├── setup_check.py           what the other scripts need and is not installed, with the commands to install it
 │   ├── contrast.py              WCAG ratio and APCA Lc, for a pair or a whole palette
@@ -51,7 +51,7 @@ brandbook/
 │   ├── chart_check.py           every chart draws data and nothing that only looks like data; legends match the marks; recorded palette exceptions
 │   ├── icon_check.py            the icon folder is one family: canvas, stroke, angles, radii, joints
 │   ├── deck_compare.py          an exported .pptx against the approved slides: text, fonts, render, sizes in points
-│   ├── audit_pdf.py             the audit as one PDF: every finding beside its page, the problem outlined
+│   ├── audit_pdf.py             the audit as one PDF: every finding beside its page, every place it names outlined
 │   ├── share_package.py         zips the HTML book with every file it uses, then opens it to prove nothing is missing
 │   ├── direction_board.py       one options board: the same icons from three open sets, illustration samples, photo directions
 │   ├── image_gen.py             generates images with OpenAI or Gemini, or writes the prompts
@@ -152,15 +152,23 @@ python scripts/image_gen.py run imagery/jobs.json --out imagery/generated --yes
 python scripts/place_logo.py scene.png logo/source/lockup.svg --corners "x1,y1 x2,y2 x3,y3 x4,y4" --out mockup.png
 ```
 
-## Unreleased
+## What changed in v1.4.4
 
-On main, not yet in a release zip; they ship in the next one. The first four come from [PR #1](https://github.com/slnsenturk-cpu/brandbook/pull/1) by akgoze.
+The audit outputs are written for the person who will use the book, and one more output hands the fixes to an agent.
+
+- **Plain language.** In the scores table every area name carries a one-line meaning ("Delivered files: the logo, font, color and template files handed over with the book"). Each Why cell starts with what the score means for someone applying the book, then the finding numbers; the verdict and the finding headlines say what goes wrong for the person using the book. Evidence stays exact. `references/audit/outputs.md` has the rule and a before and after example; `audit_pdf.py` prints a note for an area without its meaning, a Why cell that opens with finding numbers, and rubric shorthand.
+- **Fix prompt (`fix-prompt.md`).** One combined prompt for an agent that edits the book, written only when the HTML source or a `brand.json` was delivered: corrections grouped by page, findings that need a decision as questions (never as instructions), and what a prompt cannot fix (files to be delivered, print values) at the end. It is the last section of the visual PDF. For a PDF-only book the report says in one line that the revision request is the handoff.
+- **Revision request as a template** when the intake names no client relationship (decision "none", or a demonstration): no greeting to the agency by name, no signature.
+- **Every place outlined.** A finding card outlines every place the finding names: several boxes separated by `;`, and a box on another page of the finding (`14: x,y,w,h`) adds that page to the card. The dimming leaves every box clear.
+- **A card stays on one PDF page.** The page image is capped at 150 mm high and a finding's pages sit side by side, so header, image, evidence and fix print together, also with tall portrait pages. A cell that starts like Markdown (`#9A9A9A on #FAFAFA`) stays text, and a list written right under a line of text is still a list, with its numbering kept.
+
+Also in this release, from [PR #1](https://github.com/slnsenturk-cpu/brandbook/pull/1) by akgoze unless marked:
 
 - **`scripts/setup_check.py`** lists what the other scripts need and is not installed (Python packages, Playwright's Chromium, poppler), with the scripts each item blocks and the commands that install it. A test keeps its lists in line with what each script imports.
 - **`requirements.txt`** names the Python packages the scripts need.
 - **"Check the setup first"** in SKILL.md: the agent runs `setup_check.py` at the start of a job and installs nothing without asking.
 - **Install with the skills CLI:** `npx skills add slnsenturk-cpu/brandbook -g`.
-- **README:** "What to write" and "What happens next" in Get started: the one sentence to start a build or an audit, and what comes back.
+- **README** (not from the PR): "What to write" and "What happens next" in Get started: the one sentence to start a build or an audit, and what comes back.
 
 ## What changed in v1.4.3
 

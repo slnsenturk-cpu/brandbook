@@ -12,7 +12,7 @@ It has two modes:
 | Mode | Start here when | You deliver |
 |---|---|---|
 | **Build** | There is a logo (final files) and the brand needs a guideline around it | A book in HTML and PDF, a `brand.json` that holds every value, the assets it uses, and the check reports |
-| **Audit** | An agency or designer has delivered a guideline and the client wants to know if it is good enough to accept | A scored report, a page-by-page finding list, and a revision list ready to send to the agency |
+| **Audit** | An agency or designer has delivered a guideline and the client wants to know if it is good enough to accept | A scored report in plain language, a page-by-page finding list, a revision list ready to send to the agency, and a fix prompt for an agent when the book's source was delivered |
 
 ## Check the setup first
 
@@ -76,7 +76,7 @@ Read these when you start an audit:
 1. `references/audit/process.md`: intake, how to read the book page by page, what to measure and how.
 2. `references/audit/rubric.md`: the nine scored areas, the 0 to 4 scale with anchors, and the weights.
 3. `references/standards.md`: the reference standard the delivered book is compared against.
-4. `references/audit/outputs.md`: the exact structure of the three deliverables and the tone of the agency revision list.
+4. `references/audit/outputs.md`: the exact structure of the deliverables (report, findings, revision request, and a fix prompt when the book's source was delivered), plain language for a reader who never saw the rubric, and the tone of the agency revision list.
 
 The working loop for an audit:
 
@@ -84,7 +84,7 @@ The working loop for an audit:
 2. **Extract.** `scripts/pdf_pages.py` renders every page and extracts its text. `scripts/logo_inspect.py` measures the delivered logo files.
 3. **Read every page.** Look at each rendered page, not only the text. Record findings against the rubric as you go, each with its page number and evidence.
 4. **Measure.** Contrast of every stated pairing, stated sizes against the files, stated rules against the book's own pages.
-5. **Score and write the three outputs, then the visual PDF.** Scores must follow from the findings; a reader should be able to trace every point lost to a finding. Then run `scripts/audit_pdf.py`: one PDF with the report, every finding beside the page it is about with the problem outlined, and the revision request. Hand the person the PDF first; the Markdown files are the source.
+5. **Score and write the outputs, then the visual PDF.** Scores must follow from the findings; a reader should be able to trace every point lost to a finding. Write every score, verdict and finding headline as what goes wrong for the person using the book, in everyday words; the evidence stays exact. Write `fix-prompt.md` only when the HTML source or a `brand.json` was delivered; for a PDF-only book the revision request is the handoff. With no client relationship (decision "none", or a demonstration), the revision request is a template without a name or signature. Then run `scripts/audit_pdf.py`: one PDF with the report, every finding beside the page it is about with every place it names outlined, the revision request, and the fix prompt last. Hand the person the PDF first; the Markdown files are the source.
 6. **Separate taste from defects.** A finding is something the book gets wrong, leaves out, or contradicts. A preference is labeled as a preference and never costs points.
 
 ## What this skill does not do

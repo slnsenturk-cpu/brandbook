@@ -2,7 +2,7 @@
 """Contrast between colors: WCAG 2 ratio and APCA Lc (APCA-W3 0.0.98G-4g constants).
 
 Usage:
-  contrast.py FG BG                       one pairing, e.g. contrast.py "#050706" "#1BC28A"
+  contrast.py FG BG                       one pairing, e.g. contrast.py "#0B0C0C" "#2A9D8F"
   contrast.py --matrix name=#hex ...      every pairing in a palette
   contrast.py --matrix-from brand.json    every pairing of color.palette (or colour.palette) in brand.json
   add --json to print machine-readable output

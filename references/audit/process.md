@@ -2,7 +2,7 @@
 
 ## 1. Intake
 
-Ask in one message (see "Start with one intake question round" in SKILL.md) for everything the agency delivered, not just the PDF: the guideline itself, the logo files, fonts, color files, templates, and the brief or contract scope if the client has it (it tells you what was promised). Ask what the client is deciding: accept, request revisions, or compare two agencies. That decision shapes the verdict. Score Coverage against the scope the brief gives (a Phase I book that promised logo, color and type is complete with those three). Without an answer, use the full 14 chapters and state that assumption at the top of the report.
+Ask in one message (see "Start with one intake question round" in SKILL.md) for everything the agency delivered, not just the PDF: the guideline itself, the logo files, fonts, color files, templates, and the brief or contract scope if the client has it (it tells you what was promised). Ask what the client is deciding: accept, request revisions, or compare two agencies. That decision shapes the verdict. When there is no client relationship (the decision is "none", or the audit is a demonstration), the revision request becomes a template. Score Coverage against the scope the brief gives (a Phase I book that promised logo, color and type is complete with those three). Without an answer, use the full 14 chapters and state that assumption at the top of the report.
 
 Confirm who the readers are: the revision list goes to the agency, the report to the client's decision maker.
 
@@ -54,6 +54,6 @@ A preference ("I would use a warmer gray") is recorded separately, labeled as a 
 
 Score each area from the findings, using the anchors in `rubric.md`. Write one sentence per area explaining the score, naming the findings that cost points.
 
-## 8. Write the three outputs
+## 8. Write the outputs
 
-See `outputs.md`. Check that every finding in the revision list is in the page-by-page list, and that every point lost in the report traces to a finding.
+See `outputs.md`: the report, the findings, the revision request, and the fix prompt when the HTML source or a `brand.json` was delivered. Write every score, verdict and headline for a reader who has never seen the rubric. When the intake names no client relationship (decision "none", or a demonstration), the revision request is a template without a name or signature. Check that every finding in the revision list is in the page-by-page list, and that every point lost in the report traces to a finding.

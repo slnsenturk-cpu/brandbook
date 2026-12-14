@@ -401,6 +401,168 @@ class AuditPdfHighlight(unittest.TestCase):
             shutil.rmtree(tmp)
 
 
+class AuditPdfOutputs(unittest.TestCase):
+    """Every place a finding names is outlined, the fix prompt comes last, and the report is checked for plain language."""
+
+    def test_regions_parse_several_boxes_and_pages(self):
+        import audit_pdf
+        self.assertEqual(audit_pdf.parse_regions('0.1,0.2,0.3,0.1; 0.1,0.6,0.3,0.1', '4'),
+                         {4: [(0.1, 0.2, 0.3, 0.1), (0.1, 0.6, 0.3, 0.1)]})
+        self.assertEqual(audit_pdf.parse_regions('0.1,0.1,0.2,0.2; 7: 0.5,0.5,0.2,0.2', '4, 7'),
+                         {4: [(0.1, 0.1, 0.2, 0.2)], 7: [(0.5, 0.5, 0.2, 0.2)]})
+        self.assertEqual(audit_pdf.parse_regions('', '4'), {})
+
+    def test_every_named_place_is_outlined_and_clear(self):
+        import audit_pdf
+        from playwright.sync_api import sync_playwright
+        tmp = tempfile.mkdtemp()
+        try:
+            pages = os.path.join(tmp, 'pages')
+            os.makedirs(pages)
+            with sync_playwright() as p:
+                b = p.chromium.launch()
+                pg = b.new_page(viewport={'width': 800, 'height': 500})
+                for n in (1, 2):
+                    pg.set_content('<body style="margin:0;background:#3a6ea5"></body>')
+                    pg.screenshot(path=os.path.join(pages, f'p{n:03d}.png'))
+                with open(os.path.join(FIX, 'audit', 'audit-findings.md'), encoding='utf-8') as fh:
+                    findings = {f['id']: f for f in audit_pdf.parse_findings(fh.read())}
+                pg.set_viewport_size({'width': 700, 'height': 1600})
+                # two values on one page: two boxes, both outside the dimming
+                pg.set_content(f'<style>{audit_pdf.CSS}body{{margin:0}}</style>{audit_pdf.card(findings["F-02"], pages)}')
+                self.assertEqual(pg.locator('.box').count(), 2)
+                shot = pg.locator('.shot').bounding_box()
+                for top in (0.39, 0.69):
+                    inside = pg.screenshot(clip={'x': shot['x'] + shot['width'] * 0.70, 'y': shot['y'] + shot['height'] * (top + 0.02), 'width': 4, 'height': 2})
+                    self.assertTrue(near(pixel(inside), (0x3a, 0x6e, 0xa5)), f'box at {top} is dimmed: {pixel(inside)}')
+                outside = pg.screenshot(clip={'x': shot['x'] + shot['width'] * 0.20, 'y': shot['y'] + shot['height'] * 0.55, 'width': 4, 'height': 2})
+                self.assertFalse(near(pixel(outside), (0x3a, 0x6e, 0xa5)), 'the page around the boxes is not dimmed')
+                # a box on the finding's second page: the card shows that page as well
+                pg.set_content(f'<style>{audit_pdf.CSS}</style>{audit_pdf.card(findings["F-04"], pages)}')
+                self.assertEqual(pg.locator('.shot').count(), 2)
+                self.assertEqual(pg.locator('.shot').nth(1).locator('.box').count(), 1)
+                self.assertEqual(pg.locator('.shot').nth(0).locator('.box').count(), 0)
+                b.close()
+        finally:
+            shutil.rmtree(tmp)
+
+    def test_fix_prompt_is_the_last_section(self):
+        import audit_pdf
+        doc, info = audit_pdf.build_html(os.path.join(FIX, 'audit'))
+        self.assertTrue(info['fix_prompt'])
+        self.assertLess(doc.index('id="revision-request"'), doc.index('id="fix-prompt"'))
+        self.assertEqual(doc.rindex('<section'), doc.index('<section class="part" id="fix-prompt"'))
+        tmp = tempfile.mkdtemp()
+        try:
+            for n in ('audit-report.md', 'audit-findings.md', 'revision-request.md'):
+                shutil.copy(os.path.join(FIX, 'audit', n), tmp)
+            doc, info = audit_pdf.build_html(tmp)
+            self.assertFalse(info['fix_prompt'])
+            self.assertNotIn('id="fix-prompt"', doc)
+        finally:
+            shutil.rmtree(tmp)
+
+    def test_plain_language_notes(self):
+        import audit_pdf
+        with open(os.path.join(FIX, 'audit', 'audit-report.md'), encoding='utf-8') as fh:
+            self.assertEqual(audit_pdf.plain_language_notes(fh.read()), [])
+        notes = audit_pdf.plain_language_notes(
+            '## Verdict\nRevise and resubmit, 61/100. The rubric caps it.\n\n## Scores\n'
+            '| Area | Weight | Score | Points | Why |\n|---|---|---|---|---|\n'
+            '| Applicability | 10 | 2 | 5.0 | F-07: the rubric caps this at 2 |\n'
+            '| **Total** | 100 | | 61 | |\n')
+        self.assertEqual(len(notes), 4, notes)
+        self.assertTrue(any('no one-line meaning' in n for n in notes))
+        self.assertTrue(any('opens with finding numbers' in n for n in notes))
+        self.assertTrue(any(n.startswith('verdict') for n in notes))
+
+
+def pdf_pages(path):
+    """Number of pages in a PDF Chromium wrote."""
+    import re
+    with open(path, 'rb') as fh:
+        return len(re.findall(rb'/Type\s*/Page\b(?!s)', fh.read()))
+
+
+class AuditPdfLayout(unittest.TestCase):
+    """A card stays on one PDF page with tall portrait pages; cells and lists render as written."""
+
+    def test_each_card_fits_one_page(self):
+        import audit_pdf
+        folder = os.path.join(FIX, 'audit')
+        tmp = tempfile.mkdtemp()
+        try:
+            doc, info = audit_pdf.build_html(folder)
+            pages_dir = os.path.join(folder, 'pages')
+            for f in info['findings']:
+                # a card printed alone is one page: its header, image(s), evidence and fix are together
+                out = os.path.join(tmp, f['id'] + '.pdf')
+                audit_pdf.write_pdf(f'<!doctype html><html><head><meta charset="utf-8"><style>{audit_pdf.CSS}</style>'
+                                    f'</head><body>{audit_pdf.card(f, pages_dir)}</body></html>', out)
+                self.assertEqual(pdf_pages(out), 1, f'{f["id"]} breaks across pages')
+            # the whole sample: report (2 pages), one page per card at most, revision request, fix prompt
+            out = os.path.join(tmp, 'audit.pdf')
+            audit_pdf.write_pdf(doc, out)
+            self.assertLessEqual(pdf_pages(out), 2 + len(info['findings']) + 2)
+            # a finding on two portrait pages shows them side by side, in one row
+            from playwright.sync_api import sync_playwright
+            two = next(f for f in info['findings'] if f['id'] == 'F-04')
+            with sync_playwright() as p:
+                b = p.chromium.launch()
+                pg = b.new_page(viewport={'width': 700, 'height': 1000})
+                pg.set_content(f'<style>{audit_pdf.CSS}</style>{audit_pdf.card(two, pages_dir)}')
+                tops = [pg.locator('.shot').nth(i).bounding_box()['y'] for i in range(2)]
+                self.assertAlmostEqual(tops[0], tops[1], delta=1)
+                b.close()
+        finally:
+            shutil.rmtree(tmp)
+
+    def test_cell_starting_like_markdown_stays_text(self):
+        import audit_pdf
+        self.assertEqual(audit_pdf.cell('#9A9A9A on #FAFAFA: 2.7:1, floor 4.5:1'), '#9A9A9A on #FAFAFA: 2.7:1, floor 4.5:1')
+        for text in ('# not a title', '1. not a list', '- not a list', '> not a quote'):
+            html_out = audit_pdf.cell(text)
+            self.assertNotRegex(html_out, r'<(h\d|ol|ul|li|blockquote)\b', text)
+        f = {'id': 'F-09', 'page': '1', 'area': 'Color', 'sev': 'Minor', 'finding': '#111 text',
+             'evidence': '#9A9A9A on #FAFAFA', 'fix': '1. Use #5F6368', 'region': ''}
+        self.assertNotRegex(audit_pdf.card(f, tempfile.gettempdir()), r'<(h\d|ol|ul)\b')
+
+    def test_lists_with_or_without_a_blank_line(self):
+        import audit_pdf
+        tight = audit_pdf.md('**Needed before roll-out**\n1. One\n\n**Also needed**\n2. Two\n3. Three\n\nPage 1\n- F-01: a\n- F-03: b')
+        self.assertEqual(tight.count('<ol'), 2)
+        self.assertIn('<ol start="2">', tight)
+        self.assertEqual(tight.count('<li>'), 5)
+        self.assertEqual(tight.count('<ul>'), 1)
+        self.assertEqual(audit_pdf.md('```\nPage 1\n- inside code\n```').count('<li>'), 0)
+        doc, _ = audit_pdf.build_html(os.path.join(FIX, 'audit'))
+        rev = doc[doc.index('id="revision-request"'):doc.index('id="fix-prompt"')]
+        fix = doc[doc.index('id="fix-prompt"'):]
+        self.assertEqual(rev.count('<li>'), 3)
+        self.assertEqual(fix.count('<li>'), 5)
+
+
+def near(rgb, want, tolerance=3):
+    """Colors match within a few levels per channel (renderers round differently)."""
+    return all(abs(a - b) <= tolerance for a, b in zip(rgb, want))
+
+
+def pixel(png_bytes):
+    """The first pixel of a PNG as (r, g, b)."""
+    import struct, zlib
+    data, pos, idat = png_bytes, 8, b''
+    while pos < len(data):
+        n, kind = struct.unpack('>I4s', data[pos:pos + 8])
+        chunk = data[pos + 8:pos + 8 + n]
+        if kind == b'IHDR':
+            ctype = chunk[9]
+        elif kind == b'IDAT':
+            idat += chunk
+        pos += 12 + n
+    raw = zlib.decompress(idat)
+    return tuple(raw[1:4])  # filter byte 0 or 1 leaves the first pixel as stored
+
+
 def darkest(png_bytes):
     """Lowest channel value in a PNG, decoded with the standard library only."""
     import struct, zlib
