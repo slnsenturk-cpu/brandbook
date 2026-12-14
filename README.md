@@ -22,6 +22,7 @@ None of these are matters of taste. They can be measured, so the skill measures 
 ```
 brandbook/
 ├── SKILL.md                     the workflow for both modes
+├── requirements.txt             the Python packages the scripts need
 ├── references/
 │   ├── standards.md             the shared standard: logo sizes, header, composition rules,
 │   │                            wrong use, tables, contrast, motion, claims, imagery,
@@ -35,6 +36,7 @@ brandbook/
 │   ├── audit/rubric.md          nine scored areas, 0 to 4, weighted to 100
 │   └── audit/outputs.md         templates for the report, findings and revision request
 ├── scripts/
+│   ├── setup_check.py           what the other scripts need and is not installed, with the commands to install it
 │   ├── contrast.py              WCAG ratio and APCA Lc, for a pair or a whole palette
 │   ├── chart_palette.py         derives chart colors from the brand tokens; checks contrast and color blindness
 │   ├── logo_inspect.py          viewBox, colors, live text, raster inside, whole-pixel sizes; --measure: gap and mark size, dark vs light
@@ -82,9 +84,14 @@ in Organization settings > Library > Plugins > Add plugins > Upload a file.
    "Build a brand guideline from the logo files in this folder."
    or "Audit the brand guideline our agency sent: guideline.pdf and the logo folder."
 
-**Or with the skills CLI,** for Claude Code, Cursor and the other coding agents the skills CLI supports:
+**Or with the [skills](https://skills.sh) CLI,** for Claude Code, Cursor and the other coding agents the skills CLI supports:
 
-    npx skills add slnsenturk-cpu/brandbook
+    npx skills add slnsenturk-cpu/brandbook -g
+
+`-g` installs the skill for your user, so it works in every folder you open; without it the
+skill is installed only into the folder you run the command in. The CLI copies the skill's
+files only. At the start of a job the agent runs `scripts/setup_check.py` and asks
+before it installs the Python packages, Chromium and poppler the checks need.
 
 Claude asks everything it needs in one message before it starts.
 
@@ -95,8 +102,9 @@ Gemini API key. Claude always asks before spending credits.
 <summary>Manual install (for developers)</summary>
 
     git clone https://github.com/slnsenturk-cpu/brandbook ~/.claude/skills/brandbook
-    pip install playwright opencv-python numpy && python -m playwright install chromium
+    pip install -r ~/.claude/skills/brandbook/requirements.txt && python -m playwright install chromium
     brew install poppler
+    python ~/.claude/skills/brandbook/scripts/setup_check.py   # lists anything still missing
     export OPENAI_API_KEY=...   # or GEMINI_API_KEY, optional
 </details>
 
@@ -126,6 +134,15 @@ python scripts/image_gen.py plan imagery/jobs.json
 python scripts/image_gen.py run imagery/jobs.json --out imagery/generated --yes
 python scripts/place_logo.py scene.png logo/source/lockup.svg --corners "x1,y1 x2,y2 x3,y3 x4,y4" --out mockup.png
 ```
+
+## Unreleased
+
+On main, not yet in a release zip; they ship in the next one. From [PR #1](https://github.com/slnsenturk-cpu/brandbook/pull/1) by akgoze.
+
+- **`scripts/setup_check.py`** lists what the other scripts need and is not installed (Python packages, Playwright's Chromium, poppler), with the scripts each item blocks and the commands that install it. A test keeps its lists in line with what each script imports.
+- **`requirements.txt`** names the Python packages the scripts need.
+- **"Check the setup first"** in SKILL.md: the agent runs `setup_check.py` at the start of a job and installs nothing without asking.
+- **Install with the skills CLI:** `npx skills add slnsenturk-cpu/brandbook -g`.
 
 ## What changed in v1.4.3
 
