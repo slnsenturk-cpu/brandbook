@@ -34,6 +34,7 @@ The book against the delivered logo files.
 ### 3. Color and accessibility · weight 15
 - Values given in all needed formats? Roles stated? Proportions?
 - Every text and control pairing the book uses: measure WCAG ratio and APCA Lc with `scripts/contrast.py`. Count the failures.
+- When HTML source was delivered: every hover and focus change that `scripts/hover_contrast.py` fails counts as an accessibility failure here, also when both end states pass.
 - Logo colors measured against their own grounds.
 - Charts: a categorical palette in a fixed slot order, derived from the brand tokens (tints of existing colors where the brand has one accent), each slot measured against its ground and every pair checked for color blindness (`scripts/chart_palette.py`). Charts in the book in colors outside the palette, or no chart palette at all: 2 at most.
 - 0 if body text pairings fail WCAG 4.5:1 and the book recommends them.

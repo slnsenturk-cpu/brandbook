@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Fixture</title>
+<style>
+body { margin: 0; padding: 60px; background: #FFFFFF; font: 600 18px/1.2 Arial, sans-serif }
+/* a narrow band of the label color crosses the letters in a few display frames: nine equal steps miss it */
+a { position: relative; display: inline-block; width: 200px; padding: 12px 16px; font-size: 16px; color: #222222; text-decoration: none; background: #F2F2F2; overflow: hidden; isolation: isolate }
+a::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: -20px; width: 20px; background: #222222; transition: left .46s cubic-bezier(.2, 0, 0, 1) }
+a:hover::before { left: 100% }
+</style></head><body><section data-page="1">
+<a id="fast" href="#quote">Buy</a>
+</section></body></html>

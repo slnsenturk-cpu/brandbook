@@ -1,4 +1,4 @@
-"""Tests for the script fixes in v1.4.1, v1.4.2 and v1.4.3, and for setup_check.py. Run from the repository root:
+"""Tests for the script fixes in v1.4.1, v1.4.2 and v1.4.3, for setup_check.py and for hover_contrast.py. Run from the repository root:
 
   python -m unittest discover tests
 
@@ -17,6 +17,11 @@ try:
     HAVE_PW = True
 except ImportError:
     HAVE_PW = False
+try:
+    import numpy, PIL  # noqa: F401,E401
+    HAVE_PIXELS = True
+except ImportError:
+    HAVE_PIXELS = False
 try:
     import markdown  # noqa: F401
     HAVE_MD = True
@@ -339,6 +344,107 @@ class TextContrast(unittest.TestCase):
         r = run('text_contrast.py', os.path.join(FIX, 'contrast-empty.html'))
         self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
         self.assertIn('NOT RUN: no rendered text read', r.stderr)
+
+
+@unittest.skipUnless(HAVE_PW and HAVE_PIXELS, 'needs Playwright, numpy and pillow')
+class HoverContrast(unittest.TestCase):
+    def check(self, name, *args):
+        """Run the script on a fixture: (process, JSON report, names of the strips written)."""
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        out, strips = os.path.join(tmp, 'out.json'), os.path.join(tmp, 'strips')
+        r = run('hover_contrast.py', os.path.join(FIX, name), '--json', out, '--strips', strips, *args)
+        self.assertTrue(os.path.exists(out), r.stdout + r.stderr)
+        with open(out) as fh:
+            data = json.load(fh)
+        return r, data, sorted(os.listdir(strips)) if os.path.isdir(strips) else []
+
+    def test_still_label_passes(self):
+        r, data, strips = self.check('hover-fill.html')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        res, = data['results']
+        self.assertEqual(len(res['steps']), 19)   # 300 ms at 60 Hz
+        self.assertEqual(res['text'], 'Request a quote')
+        self.assertFalse(any(s['fail'] for s in res['steps']))
+        self.assertAlmostEqual(res['steps'][0]['ratio'], 8.61, delta=0.1)   # #FFFFFF on #2B4C7E
+        self.assertEqual(max(s['lost'] for s in res['steps']), 0)
+        self.assertEqual(strips, [])
+
+    def test_crossfade_fails_in_the_middle_only(self):
+        r, data, strips = self.check('hover-crossfade.html')
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        res, = data['results']
+        fails = [s['fail'] for s in res['steps']]
+        self.assertFalse(fails[0] or fails[-1])
+        self.assertAlmostEqual(res['steps'][0]['ratio'], 15.91, delta=0.1)   # #FFFFFF on #222222
+        self.assertAlmostEqual(res['steps'][-1]['ratio'], 15.91, delta=0.1)
+        self.assertTrue(fails[len(fails) // 2])
+        self.assertEqual(res['worst']['at'], 0.5)
+        self.assertLess(res['worst']['ratio'], 1.1)
+        self.assertEqual(len(strips), 1)
+        self.assertTrue(strips[0].endswith('.png'))
+
+    def test_sweep_breaks_the_letters(self):
+        r, data, strips = self.check('hover-sweep.html')
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        res, = data['results']
+        self.assertFalse(res['steps'][0]['fail'] or res['steps'][-1]['fail'])
+        self.assertGreater(res['worst']['lost'], 0.25)
+        self.assertEqual(len(strips), 1)
+
+    def test_no_transition_is_skipped(self):
+        r, data, strips = self.check('hover-none.html')
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertEqual(data['results'], [])
+        self.assertIn('1 elements that do not change', r.stdout)
+        self.assertIn('NOT RUN', r.stderr)
+
+    def test_fast_edge_is_caught_by_default(self):
+        r, data, strips = self.check('hover-fast-edge.html')
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        res, = data['results']
+        self.assertEqual(res['stepCount'], 29)   # 460 ms at 60 Hz
+        self.assertIn('(460 ms, 29 steps)', r.stdout)
+        self.assertEqual(len(strips), 1)
+        r, _, strips = self.check('hover-fast-edge.html', '--steps', '9')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(strips, [])
+
+    def test_step_count_and_strip_choice(self):
+        import hover_contrast as hc
+        self.assertEqual(hc.step_count(50), (9, False))
+        self.assertEqual(hc.step_count(460), (29, False))
+        self.assertEqual(hc.step_count(2000), (121, False))
+        self.assertEqual(hc.step_count(5000), (121, True))
+        self.assertEqual(hc.step_count(5000, 9), (9, False))
+        steps = [{'fails': [1] if 10 <= i <= 12 else []} for i in range(29)]
+        shown = hc.pick(steps, 11)
+        self.assertEqual(len(shown), 9)
+        self.assertTrue({0, 10, 11, 12, 28} <= set(shown))
+        many = hc.pick([{'fails': [1]}] * 29, 20)
+        self.assertEqual(len(many), 9)
+        self.assertTrue({0, 20, 28} <= set(many))
+
+    def test_page_script_does_not_disturb_the_measurement(self):
+        """From the hover on, a script swaps the ground every 40 ms; every state of it is legible."""
+        r, data, _ = self.check('hover-timer.html')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(max(s['lost'] for s in data['results'][0]['steps']), 0)
+
+    def test_name_is_read_when_measured(self):
+        """The link sits in a menu that is closed at load and opens when the button before it is hovered."""
+        r, data, _ = self.check('hover-menu.html', '--steps', '3')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual({x['element']: x['text'] for x in data['results'] + data['notes']},
+                         {'button#open': 'Menu', 'a#item': 'About Who we are', 'a#icon': 'Search', 'a#basket': 'Basket'})
+
+    def test_options(self):
+        r, data, _ = self.check('hover-crossfade.html', '--steps', '3')
+        self.assertEqual([s['at'] for s in data['results'][0]['steps']], [0, 0.5, 1])
+        r, data, _ = self.check('hover-crossfade.html', '--reduced')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual([s['at'] for s in data['results'][0]['steps']], [1])
+        self.assertIn('still animates with reduced motion', r.stdout)
 
 
 class RulesRecord(unittest.TestCase):

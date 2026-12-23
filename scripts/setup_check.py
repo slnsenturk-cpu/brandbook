@@ -16,11 +16,11 @@ import argparse, importlib.util, json, os, shutil, sys
 # (import name, pip name, scripts that import it). tests/test_scripts.py fails when a script imports a
 # package that is not listed here, or when a list names a script that does not import it.
 PACKAGES = [
-    ('playwright', 'playwright', 'layout_check, system_check, text_contrast, claims_check, direction_board, '
-                                 'logo_inspect, place_logo, audit_pdf, share_package'),
+    ('playwright', 'playwright', 'layout_check, system_check, text_contrast, hover_contrast, claims_check, '
+                                 'direction_board, logo_inspect, place_logo, audit_pdf, share_package'),
     ('cv2', 'opencv-python', 'place_logo, audit_pdf'),
-    ('numpy', 'numpy', 'logo_inspect, place_logo'),
-    ('PIL', 'pillow', 'logo_inspect, deck_compare'),
+    ('numpy', 'numpy', 'logo_inspect, place_logo, hover_contrast'),
+    ('PIL', 'pillow', 'logo_inspect, deck_compare, hover_contrast'),
     ('markdown', 'markdown', 'audit_pdf'),
 ]
 # (command, scripts that need it)

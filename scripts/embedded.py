@@ -2,7 +2,7 @@
 
 A check that reads only the main document misses what these pages draw. Findings in an embedded
 page are labeled "<embedding pages> > <file>", e.g. "3, 4 > specimens/type.html". The checks that render
-the book (system_check.py, text_contrast.py) use this module to read each embedded page once, at
+the book (system_check.py, text_contrast.py, hover_contrast.py) use this module to read each embedded page once, at
 its own size: the layout size of its iframe (before any CSS scale), or 1440 x 900 when the iframe
 has no size. A page embedded several times is read once, and its findings name every embedding
 page. Iframes inside a wrong-use example (.tile.wrong, [data-wrong]) or data-off-system are skipped,
@@ -52,9 +52,12 @@ def label(e):
     return f"{', '.join(pages[:6])}{' …' if len(pages) > 6 else ''} > {e['file']}"
 
 
-def open_page(browser, e, settle=800):
-    """A new browser page with the embedded page loaded at its own size."""
-    p = browser.new_page(viewport={'width': max(int(e['w']), 1), 'height': max(int(e['h']), 1)})
+def open_page(browser, e, settle=800, init=None, **options):
+    """A new browser page with the embedded page loaded at its own size. init: a script to run before
+    the page's own; the other options go to browser.new_page."""
+    p = browser.new_page(viewport={'width': max(int(e['w']), 1), 'height': max(int(e['h']), 1)}, **options)
+    if init:
+        p.add_init_script(init)
     p.goto(e['url'], wait_until='load', timeout=120000)
     p.wait_for_timeout(settle)
     return p

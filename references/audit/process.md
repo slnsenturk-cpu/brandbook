@@ -31,6 +31,7 @@ Keep findings in a working list as you go, one line each: page, rubric area, sev
 ## 4. Measure
 
 - **Contrast:** collect every color pairing the book recommends or shows for text and controls; run `python scripts/contrast.py <fg> <bg>` for each, or build a matrix from the palette with `--matrix`.
+- **Hover (only when the delivery includes HTML source):** run `python scripts/hover_contrast.py <file.html> --brand brand.json --strips audit/hover --md audit/hover.md` on each delivered page (leave out `--brand` when there is none). Every frame of a hover keeps the label at its contrast floor, not only the two end states. Look at each strip before writing the finding, and name the element, the worst step and the ratio or the share of the letter lost. What it lists as not stepped (drawn by a script, or changed at once) goes under "Not checked" unless you measured it by hand. For a PDF-only delivery the check does not apply; say so.
 - **Logo:** compare stated clear space, minimum and gap with the files. Render the files at the stated minimum and look at the result.
 - **Consistency:** measure the book's own pages against its rules (for example render a page and measure the clear space around its own logo).
 - **Claims:** if the organization has a live site, compare stated facts with it.
@@ -38,7 +39,7 @@ Keep findings in a working list as you go, one line each: page, rubric area, sev
 
 ## 5. A check that read nothing has not run
 
-When a script reads nothing (0 pages, 0 charts, no `rules` list, 0 size tokens, an empty checksum list), report that check under "Not checked" as not run, never as passed, and name what the book's markup or `brand.json` lacks (for example "no element matches `[data-page]`" or "tokens.css has no font-size token"). `layout_check.py` and `chart_check.py` exit 2 in that case and `rules_check.py` stops with a message; `system_check.py` goes on and prints what it read ("0 sizes" means sizes were not checked). Read the counts, not only the exit code.
+When a script reads nothing (0 pages, 0 charts, no `rules` list, 0 size tokens, an empty checksum list), report that check under "Not checked" as not run, never as passed, and name what the book's markup or `brand.json` lacks (for example "no element matches `[data-page]`" or "tokens.css has no font-size token"). `layout_check.py`, `chart_check.py` and `hover_contrast.py` exit 2 in that case and `rules_check.py` stops with a message; `system_check.py` goes on and prints what it read ("0 sizes" means sizes were not checked). Read the counts, not only the exit code.
 
 ## 6. Severity
 

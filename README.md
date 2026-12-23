@@ -48,6 +48,7 @@ brandbook/
 │   ├── claims_check.py          every figure and status in example copy and mockups against what is published
 │   ├── rules_check.py           every ban and limit the book prints has an owner; proposals are shown as proposals
 │   ├── text_contrast.py         every rendered text against the ground it sits on, embedded pages included; never-text pairs
+│   ├── hover_contrast.py        every frame of every hover and focus change keeps its label at the contrast floor; a PNG strip per failure
 │   ├── chart_check.py           every chart draws data and nothing that only looks like data; legends match the marks; recorded palette exceptions
 │   ├── icon_check.py            the icon folder is one family: canvas, stroke, angles, radii, joints
 │   ├── deck_compare.py          an exported .pptx against the approved slides: text, fonts, render, sizes in points
@@ -141,6 +142,7 @@ python scripts/claims_check.py guidelines.html --brand brand.json
 python scripts/rules_check.py brand.json guidelines.html
 python scripts/chart_check.py guidelines.html --brand brand.json
 python scripts/text_contrast.py guidelines.html --brand brand.json --md check/contrast.md
+python scripts/hover_contrast.py guidelines.html --brand brand.json --strips check/hover --md check/hover.md
 python scripts/icon_check.py icons/ --canvas 24 --stroke 2 --angles 0 45 90
 python scripts/deck_compare.py deck.pptx --canvas canvas/ --texts texts.json --min-pt 12 --label-pt 10 --label-font "<label face>"
 python scripts/audit_pdf.py audit/ --out audit.pdf
@@ -151,6 +153,14 @@ python scripts/image_gen.py plan imagery/jobs.json
 python scripts/image_gen.py run imagery/jobs.json --out imagery/generated --yes
 python scripts/place_logo.py scene.png logo/source/lockup.svg --corners "x1,y1 x2,y2 x3,y3 x4,y4" --out mockup.png
 ```
+
+## What changed in v1.4.5
+
+One new check: a hover can pass at both ends while its label fades or breaks up in the frames between.
+
+- **`hover_contrast.py` (new) measures every frame of a hover.** It hovers every link, button, switch and `[tabindex]` element, pauses what that starts, and steps it from 0% to 100%, one step per display frame at 60 Hz (`--steps N` forces a fixed number; a change over 2 seconds is capped at 121 steps and says so). At each step it measures every character of the label from pixels: its contrast on the ground under it, and the share of the letter that can no longer be told from that ground. An element fails when any step puts a character under the floor in `brand.json` `color.contrast` or loses more than 25% of it (`--lost`). Each failure comes with a PNG strip of up to 9 steps, the worst one always among them. Focus from the keyboard is checked the same way; `--reduced` is a separate pass for reduced motion.
+- **What it cannot step, it lists:** a change that lands at once or is drawn by a script, a label filled with a background, and a word that is there at one end only.
+- **The rule is in the standards:** every frame of a hover keeps the label at its contrast floor, not only the two end states. The Build check loop runs the script; the Audit runs it when the delivery includes HTML source, and the rubric counts a failure under accessibility.
 
 ## What changed in v1.4.4
 
