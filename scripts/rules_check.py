@@ -1,23 +1,29 @@
 #!/usr/bin/env python3
 """Check that every restriction the book prints has an owner, and that proposals are shown as proposals.
 
-  rules_check.py brand.json [guidelines.html] [--tokens tokens.css] [--md check/rules.md]
+  rules_check.py brand.json [guidelines.html] [--tokens tokens.css] [--why] [--md check/rules.md]
 
 A guideline prints restrictions: bans, limits, wrong-use tiles. Each one is either a decision of the
-person who owns the brand, a consequence of a measurement, a statement in a source the brand supplied,
-or a proposal (a default of this skill, or your own suggestion). Only the first three are rules. A
-proposal that is printed as a rule tells every later reader that the brand decided something it never
-decided.
+person who owns the brand, a consequence of a measurement, a published standard, an established
+principle, a statement in a source the brand supplied, or a proposal (a default of this skill, or your
+own suggestion). All but the last are rules. A proposal that is printed as a rule tells every later
+reader that the brand decided something it never decided.
 
 brand.json records them in `rules` (a list):
   {"id": "charts.two-axes", "rule": "No chart has two y-axes", "chapter": "09",
-   "source": "decided" | "measured" | "source" | "proposed",
+   "source": "decided" | "measured" | "standard" | "principle" | "source" | "proposed",
    "by": "<name or role>", "date": "YYYY-MM-DD",          required when source is decided
-   "evidence": "<file, page or check report>"}            required when source is measured or source
+   "evidence": "<file, page or check report; the standard and its clause; the principle and who
+                 named it, or the study>",                 required for every source but decided and proposed
+   "why": "<the reason, one sentence>",                    what breaks when the rule is not followed
+   "surfaces": ["social", "deck"]}                         where it applies; brand_skill.py sorts by it
 
 Checks on brand.json:
   - every entry has id, rule and a source from the four above; ids are unique
-  - decided needs by and date; measured and source need evidence
+  - decided needs by and date; measured, standard, principle and source need evidence
+  - rules without a reason (why) are counted in a note. With --why each one fails, and so does a
+    reason that is recorded but not printed under its rule on the page the rule records. A book that
+    says only what is forbidden is argued with; a book that says why is applied to new cases.
 Checks on the book (when an HTML file is given):
   - every wrong-use tile (.tile inside a .wrong page or a [data-wrong] element) carries data-rule="<id>"
   - every data-rule id exists in brand.json
@@ -50,7 +56,8 @@ from html.parser import HTMLParser
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from system_check import css_sources  # noqa: E402
 
-SOURCES = ('decided', 'measured', 'source', 'proposed')
+SOURCES = ('decided', 'measured', 'standard', 'principle', 'source', 'proposed')
+NEED_EVIDENCE = ('measured', 'standard', 'principle', 'source')
 VOID = {'br', 'img', 'hr', 'meta', 'link', 'input', 'source', 'area', 'col', 'embed', 'wbr', 'base', 'track', 'param'}
 
 
@@ -72,7 +79,8 @@ class Book(HTMLParser):
             self.page = a['data-page'] or '?'
         if tag in ('script', 'style', 'svg'):
             self.skip += 1
-        if tag in BLOCK:
+        # a reason printed inside the rule's own paragraph (class="why" or data-why) is its own line
+        if tag in BLOCK or 'why' in cls or 'data-why' in a:
             self.text[self.page] = self.text.get(self.page, '') + '\n'
         wrong = 'wrong' in cls or 'data-wrong' in a or any(f['wrong'] for f in self.stack)
         proposed = 'data-proposed' in a or any(f['proposed'] for f in self.stack)
@@ -123,6 +131,16 @@ def says_more(rule, page_text):
         end = re.search(r'[.!?](?=\s|$)|\n', rest)
         longer = longer or (hay[m.start():m.end()] + rest[:end.end() if end else len(rest)]).strip()
     return longer
+
+
+def why_printed(rule, why, page_text):
+    """True when the reason stands under the rule: after it, within the next few lines."""
+    flat = lambda t: norm_text(t).replace('\n', ' ').strip().rstrip('.!?;: ').lower()
+    hay = re.sub(r'\s+', ' ', norm_text(page_text)).lower()
+    at = hay.find(flat(rule))
+    if at < 0:
+        return flat(why) in hay
+    return 0 <= hay.find(flat(why), at + len(flat(rule))) - at - len(flat(rule)) < 240
 
 
 TOKEN_VALUE_KEYS = ('value', 'hex', 'px')
@@ -211,6 +229,7 @@ def main():
     ap.add_argument('brand')
     ap.add_argument('html', nargs='?')
     ap.add_argument('--tokens', help='tokens.css, read with the stylesheets the book links and its <style> blocks')
+    ap.add_argument('--why', action='store_true', help='fail a rule without a reason, and a reason the page does not print')
     ap.add_argument('--md')
     a = ap.parse_args()
     b = json.load(open(a.brand, encoding='utf-8'))
@@ -234,8 +253,14 @@ def main():
                 fails.append(f'{rid}: decided, but by whom is not recorded')
             if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', str(r.get('date') or '')):
                 fails.append(f'{rid}: decided, but the date (YYYY-MM-DD) is not recorded')
-        elif src in ('measured', 'source') and not r.get('evidence'):
-            fails.append(f'{rid}: {src}, but no evidence (file, page or check report) is recorded')
+        elif src in NEED_EVIDENCE and not r.get('evidence'):
+            what = {'standard': 'the standard and its clause', 'principle': 'the principle and who named it, or the study'}
+            fails.append(f'{rid}: {src}, but no evidence ({what.get(src, "file, page or check report")}) is recorded')
+    bare = [r.get('id') or f'(entry {i + 1})' for i, r in enumerate(rules) if r.get('source') != 'proposed' and not str(r.get('why') or '').strip()]
+    if bare and a.why:
+        fails += [f'{rid}: no reason (why) is recorded' for rid in bare]
+    elif bare:
+        notes.append(f'{len(bare)} of {sum(1 for r in rules if r.get("source") != "proposed")} rules have no reason (why) recorded; --why lists them')
     if a.html:
         bk = Book()
         bk.feed(open(a.html, encoding='utf-8').read())
@@ -259,7 +284,9 @@ def main():
             more = says_more(r['rule'], bk.text[pg])
             if more:
                 fails.append(f'{rid}: the page says more than the record (page {pg}). Record: "{r["rule"]}" Page: "{more}"')
-            elif not re.search(re.escape(norm_text(r['rule']).replace(chr(10), ' ').rstrip('.!?;: ')), norm_text(bk.text[pg]), re.I):
+            if a.why and r.get('why') and r.get('source') != 'proposed' and not why_printed(r['rule'], r['why'], bk.text[pg]):
+                fails.append(f'{rid}: its reason is recorded but not printed under it (page {pg}). Reason: "{r["why"]}"')
+            if not more and not re.search(re.escape(norm_text(r['rule']).replace(chr(10), ' ').rstrip('.!?;: ')), norm_text(bk.text[pg]), re.I):
                 missing += 1
         if missing:
             notes.append(f'{missing} recorded rules are not printed word for word on the page they record (not compared)')

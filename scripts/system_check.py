@@ -18,6 +18,11 @@ visible element on every page. Each value is compared with the system:
                   "N values match a component token", and does not fail: layout takes
                   the steps, components keep their own measures as named tokens.
   durations       transition and animation durations: one of the duration tokens
+  easing          the speed curve of every transition and animation that lasts: one of the curve
+                  tokens (a custom property or motion.tokens entry holding cubic-bezier(), linear(),
+                  steps() or an easing keyword). The browser's own "ease" on an element nobody gave a
+                  curve is reported too: it is a curve the system did not choose. linear on an
+                  animation that repeats without end is constant motion and passes.
   colors          text, background and border colors: a palette color, at any alpha
 
 Embedded pages (iframes with a local src: live specimens, tiles) are read too, each once at its own
@@ -107,6 +112,16 @@ JS = r"""
       rec.sp = [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft,
                 cs.marginTop, cs.marginBottom, cs.rowGap, cs.columnGap].filter(v => v && v !== 'normal' && num(v) > 0);
       rec.dur = [cs.transitionDuration, cs.animationDuration].join(',').split(',').map(s => s.trim()).filter(s => s && s !== '0s');
+      const split = v => v.split(/,(?![^(]*\))/).map(s => s.trim());
+      const ease = (durs, fns, counts) => split(durs).forEach((d, i) => {
+        if (!(num(d) > 0)) return;
+        const f = split(fns), c = counts ? split(counts) : [];
+        const fn = f[i % f.length];
+        if (fn === 'linear' && c.length && c[i % c.length] === 'infinite') return;
+        (rec.ease = rec.ease || []).push(fn);
+      });
+      if (cs.transitionProperty !== 'none') ease(cs.transitionDuration, cs.transitionTimingFunction);
+      if (cs.animationName !== 'none') ease(cs.animationDuration, cs.animationTimingFunction, cs.animationIterationCount);
       out.push(rec);
     });
   });
@@ -127,6 +142,34 @@ def ms(v):
     if v.endswith('s'):
         return float(v[:-1]) * 1000
     return None
+
+
+EASE_WORDS = {'ease': 'cubic-bezier(.25,.1,.25,1)', 'ease-in': 'cubic-bezier(.42,0,1,1)',
+              'ease-out': 'cubic-bezier(0,0,.58,1)', 'ease-in-out': 'cubic-bezier(.42,0,.58,1)'}
+
+
+def easing(v):
+    """One spelling for a CSS easing, or None when the value is not one: ease-out and
+    cubic-bezier(0, 0, 0.58, 1) are the same curve."""
+    v = re.sub(r'\s+', '', str(v).strip().lower())
+    v = EASE_WORDS.get(v, v)
+    if v in ('linear', 'step-start', 'step-end') or re.fullmatch(r'(linear|steps)\(.*\)', v):
+        return v
+    m = re.fullmatch(r'cubic-bezier\((.+)\)', v)
+    if not m:
+        return None
+    try:
+        return 'cubic-bezier(' + ','.join(f'{float(x):g}' for x in m.group(1).split(',')) + ')'
+    except ValueError:
+        return None
+
+
+def motion_tokens(mo):
+    """The values under brand.json motion.tokens, written as a map or as a list of {name, value}."""
+    t = mo.get('tokens') if isinstance(mo, dict) else None
+    if isinstance(t, dict):
+        return [str(v) for v in t.values()]
+    return [str(x.get('value', '')) for x in t or [] if isinstance(x, dict)]
 
 
 def rgb(v):
@@ -280,7 +323,7 @@ def version_report(hits):
 
 
 def load_system(tokens_path, brand_path):
-    sizes, weights, spacing, durations, colors = set(), set(), set(), set(), set()
+    sizes, weights, spacing, durations, colors, curves = set(), set(), set(), set(), set(), set()
     css = open(tokens_path, encoding='utf-8').read() if tokens_path else ''
     for name, val in re.findall(r'--([\w-]+)\s*:\s*([^;]+);', css):
         val = val.strip()
@@ -293,6 +336,8 @@ def load_system(tokens_path, brand_path):
         for d in re.findall(r'([\d.]+m?s)\b', val):
             if re.match(r'[\d.]+m?s$', val) or name in ('fast', 'base', 'slow', 'live'):
                 durations.add(ms(d))
+        if easing(val):
+            curves.add(easing(val))
         for h in re.findall(r'#[0-9A-Fa-f]{6}\b|#[0-9A-Fa-f]{3}\b', val):
             colors.add(hex_rgb(h))
         for m in re.finditer(r'rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)', val):
@@ -325,13 +370,13 @@ def load_system(tokens_path, brand_path):
             m = re.search(r'steps?:\s*([\d,\s]+)', sp['scale'])
             if m:
                 spacing.update(float(x) for x in re.findall(r'\d+', m.group(1)))
-        mo = b.get('motion', {})
-        toks = mo.get('tokens', []) if isinstance(mo, dict) else []
-        for tk in toks if isinstance(toks, list) else []:
-            if isinstance(tk, dict) and ms(str(tk.get('value', ''))) is not None:
-                durations.add(ms(str(tk['value'])))
+        for v in motion_tokens(b.get('motion', {})):
+            if re.fullmatch(r'[\d.]+m?s', v.strip()):
+                durations.add(ms(v))
+            elif easing(v):
+                curves.add(easing(v))
     colors.update({(255, 255, 255), (0, 0, 0)})
-    return sizes, weights, spacing, durations, colors
+    return sizes, weights, spacing, durations, colors, curves
 
 
 def main():
@@ -345,7 +390,7 @@ def main():
     ap.add_argument('--json')
     ap.add_argument('--top', type=int, default=12, help='values to list per kind')
     a = ap.parse_args()
-    sizes, weights, spacing, durations, colors = load_system(a.tokens, a.brand)
+    sizes, weights, spacing, durations, colors, curves = load_system(a.tokens, a.brand)
     comps = component_tokens(a.tokens, a.brand)
     collisions = prop_collisions(css_sources(a.html, a.tokens))
     from playwright.sync_api import sync_playwright
@@ -410,11 +455,14 @@ def main():
             n = ms(d)
             if n is not None and durations and n not in durations:
                 flag('duration not a motion token', f'{n:g}ms', page)
+        for v in r.get('ease', []):
+            if curves and easing(v) not in curves:
+                flag('easing not a motion token', v, page)
 
     if embeds or e_off or e_remote:
         print(embedded.summary(embeds, e_off, e_remote))
     print(f"system: {len(sizes)} sizes, {len(weights)} weights, {len(spacing)} spacing steps, "
-          f"{len(durations)} durations, {len(colors)} colors; {len(recs)} elements read"
+          f"{len(durations)} durations, {len(curves)} easings, {len(colors)} colors; {len(recs)} elements read"
           + (f", {skipped} inside wrong-use tiles or data-off-system skipped" if skipped else ""))
     # a kind with no values in the system was not compared: say so, so it is never read as a pass
     src = (f'neither {a.brand} nor {a.tokens} holds' if a.brand and a.tokens else
@@ -423,6 +471,7 @@ def main():
                                (weights, 'font weights', 'type.scale weights or a weight token'),
                                (spacing, 'spacing', 'spacing.steps or --space-* tokens'),
                                (durations, 'durations', 'motion.tokens or duration tokens'),
+                               (curves, 'easing', 'easing under motion.tokens or cubic-bezier() token'),
                                (colors - {(255, 255, 255), (0, 0, 0)}, 'colors', 'color.palette or color tokens')):
         if not found:
             print(f"NOT CHECKED: {what}: {src} {where}")

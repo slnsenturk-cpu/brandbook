@@ -2,10 +2,11 @@
 
 A Claude Code skill for brand guidelines that hold up when someone actually uses them.
 
-It does two jobs:
+It does two jobs, and a third when the book is done:
 
 1. **Build.** You have a logo. The skill measures it, agrees the decisions with you, and builds a full brand guideline around it: 14 chapters in four parts, as a live HTML book and a PDF, with every rule stated as a number or a named file.
 2. **Audit.** An agency delivered your guideline. The skill reads every page, checks the book against the files it came with and against its own rules, and gives you one PDF holding three things: a scored report in plain language, every finding shown on the page it is about, and a polite revision list you can send to the agency. When the book's source was delivered, a fourth: one fix prompt an agent can carry out on the book.
+3. **Hand over.** Once a book is approved, it can become the brand's own skill: the rules sorted by what is being made, each with its reason, the values, the approved files to start from and a check for finished pieces. An agent asked for a post or a deck then works from the brand's decisions.
 
 Both modes share one set of standards, and Build ends by auditing its own book, so what it delivers has already passed the audit a client would run.
 
@@ -25,12 +26,16 @@ brandbook/
 ├── requirements.txt             the Python packages the scripts need
 ├── references/
 │   ├── standards.md             the shared standard: logo sizes, header, composition rules,
-│   │                            wrong use, tables, contrast, motion, claims, imagery,
-│   │                            where a rule comes from, charts, icons, slides and exported decks
+│   │                            wrong use, tables, contrast, motion, claims, imagery, language,
+│   │                            where a rule comes from, charts, icons, slides and exported decks,
+│   │                            when to use what, templates, other companies' logos and permissions
 │   ├── build/intake.md          what to collect and measure before building
 │   ├── build/chapters.md        the 14 chapters, each with what it must contain and how it is accepted
-│   ├── build/imagery.md         direction options for icons, illustration and photography; generated examples,
+│   ├── build/imagery.md         direction options from visual language to photography; generated examples,
 │   │                            wrong-use images and mockups, with the real logo placed
+│   ├── build/motion.md          from the brand's adjectives to durations and curves, as options shown moving; how much
+│   │                            moves, by how often it is seen; readers who asked for less motion
+│   ├── build/brand-skill.md     the approved book as a skill for agents
 │   ├── build/production.md      files, page template, PDF export, the check loop
 │   ├── audit/process.md         how to read and measure a delivered book
 │   ├── audit/rubric.md          nine scored areas, 0 to 4, weighted to 100
@@ -42,23 +47,31 @@ brandbook/
 │   ├── logo_inspect.py          viewBox, colors, live text, raster inside, whole-pixel sizes; --measure: gap and mark size, dark vs light
 │   ├── checksums.py             proves the logo files were never edited
 │   ├── banned_words.py          words the brand never uses, and em dashes
-│   ├── layout_check.py          the composition rules on rendered pages (Playwright)
+│   ├── layout_check.py          the composition rules on rendered pages, and text printed on text (Playwright)
 │   ├── pdf_pages.py             splits a delivered PDF into page images and text
-│   ├── system_check.py          every rendered size, weight, spacing, duration and color against the tokens; one version; one kind per custom property
+│   ├── system_check.py          every rendered size, weight, spacing, duration, easing curve and color against the tokens; one version; one kind per custom property
 │   ├── claims_check.py          every figure and status in example copy and mockups against what is published
-│   ├── rules_check.py           every ban and limit the book prints has an owner; proposals are shown as proposals
+│   ├── rules_check.py           every ban and limit the book prints has an owner and a reason; proposals are shown as proposals
 │   ├── text_contrast.py         every rendered text against the ground it sits on, embedded pages included; never-text pairs
 │   ├── hover_contrast.py        every frame of every hover and focus change keeps its label at the contrast floor; a PNG strip per failure
 │   ├── chart_check.py           every chart draws data and nothing that only looks like data; legends match the marks; recorded palette exceptions
 │   ├── icon_check.py            the icon folder is one family: canvas, stroke, angles, radii, joints
 │   ├── deck_compare.py          an exported .pptx against the approved slides: text, fonts, render, sizes in points
 │   ├── audit_pdf.py             the audit as one PDF: every finding beside its page, every place it names outlined
+│   ├── motion_curve.py          motion from the brand's character: options shown moving, curves drawn with frames, tokens checked
+│   ├── motion_read.py           reads how a page moves, or a recording; what still moves for a reader who asked for less motion
+│   ├── template_check.py        size, reading floor, edge, logo, colors and longest text of every template; all of them on one picture
+│   ├── book_text.py             every sentence on a sheet to read aloud; what differs between the published book and its source
+│   ├── tokens_export.py         the brand's values for a site or an app, light and dark: CSS, Tailwind, shadcn/ui, Design Tokens Format
+│   ├── single_file.py           the book as one HTML file, opened alone with the network off and compared with the original
+│   ├── brand_skill.py           builds the brand's own skill from brand.json and the book, and checks it
 │   ├── share_package.py         zips the HTML book with every file it uses, then opens it to prove nothing is missing
-│   ├── direction_board.py       one options board: the same icons from three open sets, illustration samples, photo directions
+│   ├── direction_board.py       options boards: visual language on the same surfaces, typefaces on the same words, icons from open sets, illustration, photography
 │   ├── image_gen.py             generates images with OpenAI or Gemini, or writes the prompts
 │   └── place_logo.py            places the real logo file on a mockup scene, in perspective
 ├── assets/
 │   ├── template/                page.html and page.css with the data attributes the checks read
+│   ├── brand-skill/             the template and the two small scripts a brand's own skill starts with
 │   └── brand.schema.json        the shape of brand.json, the single source of every value
 └── tests/                       a generic fixture and test per script fix (repository only, not in the release zip)
 ```
@@ -106,8 +119,9 @@ Audit: attach the guideline PDF, and the agency's logo files if you have them, a
 
 ### What happens next
 
-Build: Claude shows two or three directions each for icons, illustration and photography.
-You pick, and the book is built chapter by chapter. Claude stops for your review after every round.
+Build: Claude shows two or three directions for each area that is still open, first the visual
+language and the typeface, then icons, illustration and photography, and says what each one costs.
+You pick, and the book is built chapter by chapter. How the brand moves is picked the same way, from options that play side by side. Claude stops for your review after every round.
 
 Audit: you get a scored report, a page-by-page list of findings, a revision list for the
 agency, and one PDF that shows each finding beside its page. With the PDF alone and no logo
@@ -139,7 +153,20 @@ python scripts/layout_check.py guidelines.html --widths 1280 1440 1920 --pages "
 python scripts/pdf_pages.py guideline.pdf --out audit/pages
 python scripts/system_check.py guidelines.html --tokens tokens.css --brand brand.json
 python scripts/claims_check.py guidelines.html --brand brand.json
-python scripts/rules_check.py brand.json guidelines.html
+python scripts/rules_check.py brand.json guidelines.html --why
+python scripts/motion_curve.py propose --words calm precise --json options/motion.json
+python scripts/motion_curve.py board options/motion.json --out options/motion.html
+python scripts/motion_curve.py check --brand brand.json
+python scripts/motion_read.py page https://example.com
+python scripts/motion_read.py page guidelines.html --reduced
+python scripts/motion_read.py video recording.mp4 --brand brand.json
+python scripts/template_check.py templates/ --brand brand.json --sheet check/templates.png
+python scripts/book_text.py sheet guidelines.html --out check/text.md
+python scripts/book_text.py compare published.html guidelines.html --md check/published.md
+python scripts/tokens_export.py brand.json --out site-tokens/
+python scripts/single_file.py guidelines.html --out example-guidelines.html --smaller
+python scripts/brand_skill.py build brand.json --out example-brand --book guidelines.html --tokens tokens.css
+python scripts/brand_skill.py check example-brand --brand brand.json
 python scripts/chart_check.py guidelines.html --brand brand.json
 python scripts/text_contrast.py guidelines.html --brand brand.json --md check/contrast.md
 python scripts/hover_contrast.py guidelines.html --brand brand.json --strips check/hover --md check/hover.md
@@ -153,6 +180,37 @@ python scripts/image_gen.py plan imagery/jobs.json
 python scripts/image_gen.py run imagery/jobs.json --out imagery/generated --yes
 python scripts/place_logo.py scene.png logo/source/lockup.svg --corners "x1,y1 x2,y2 x3,y3 x4,y4" --out mockup.png
 ```
+
+## What changed in v1.5
+
+Four faults fixed and twelve things added. They come from using the skill on a real book in a language other than English, and from reading four open-source motion and interface libraries. Nothing of any brand is in this repository.
+
+**Fixed**
+
+- **`claims_check.py` missed most claims.** It looked for the words of one trade in one language, and it never saw a percentage followed by a space ("99.99% uptime"). With nothing marked `data-copy` it printed "every statement is published". Now every percentage, multiple, amount with a scale word, `500+`, year, certification and counted thing in example copy is a claim, in any language; `2,487` and `2.487` are the same number; numbers it cannot judge are listed instead of passed; and a book with nothing marked exits 2. `--json` now holds `found`, `read` and `unjudged`. **Expect new findings on a book that passed before.** The brand's own words go in `voice.claimNouns` and `voice.statusWords`.
+- **`layout_check.py` did not see text printed on text.** It now compares every line on a page with every other one, and leaves out what a reader does not see as a fault: text a solid element covers, faded text, a shadow copy, wrong-use tiles, `data-overlap-ok`.
+- **`system_check.py` read durations and not curves.** It now reads the easing of every transition and animation, and finds the browser's own `ease` where nobody chose a curve. It also reads `motion.tokens` written as a map, as the schema has always described it.
+- **Less motion switched everything off.** For readers who ask for less motion, the page template and the standard removed every change. Now what travels, grows, turns or blurs is gone, and color and opacity still change, so a reader sees that something appeared. `hover_contrast.py --reduced` lists only what still moves.
+
+**Added: for the brand's decisions**
+
+- **Every rule carries its reason.** `rules[]` gains `why`, and two sources beside `decided`, `measured` and `source`: `standard` (a published standard, guideline or law) and `principle` (an established principle or study). The reason is printed directly under the rule. `rules_check.py --why` fails a rule without one, and a reason that is recorded but not printed. The same test applies to this skill: its own unsourced numbers are named as proposals.
+- **Motion from the brand's character.** `motion_curve.py` turns the brand's adjectives into two or three characters, plays them side by side on a board, draws each curve with its frames so a PDF can show it, and checks the tokens against the pick. Guide: `references/build/motion.md`. Existing books without `motion.character` are not affected.
+- **How much moves.** The motion guide now starts one step earlier: how often a person sees a movement decides how much of it there is, and each one has to say what it tells. It also covers where a movement starts, one movement at a time, and what moves on its own (WCAG 2.2, 2.2.2).
+- **Visual language and typography on the options board.** The two decisions every other one depends on had no board. Each visual idea is shown at work on the same surfaces, with what it stands for and what it costs; each typeface on the brand's own words, with its license, and with the letters of the brand's language it lacks. Both boards can be written in the person's language (`labels`).
+- **When to use what.** Every part people choose between says what it is for, what it is not for and what to take instead (`parts` in `brand.json`, standard 16).
+- **Templates, other companies' logos, permissions.** Chapter 13 grows from single examples to the occasions an organization announces, with templates people fill in, the rules for logos of customers and partners, the page partners get, and who has to be asked before a piece goes out (standards 17 and 18). `template_check.py` checks each template with its longest real text, at the size a phone shows it, and draws all of them on one picture.
+- **A language standard.** The book is written in its own language and not translated into it, in whole sentences that say who does what, with the terms its team uses, and read aloud by somebody who speaks it (standard 11). `book_text.py sheet` prepares the reading.
+
+**Added: for the work after the book**
+
+- **One file that opens anywhere.** `single_file.py` puts every picture, font and embedded page inside, opens the file alone with the network off and compares it with the original page by page. `--smaller` made a 193-page book 20 MB instead of 65.
+- **Published against source.** `book_text.py compare` finds what somebody changed in the published book since the last build, before the next edition writes over it.
+- **Values for the site.** `tokens_export.py` writes the brand's roles for light and dark as CSS, a Tailwind CSS 4 theme, shadcn/ui names and the Design Tokens Format, and stops at a role with no dark value or a text under its contrast.
+- **Measured motion.** `motion_read.py` lists how a site moves today, measures the duration, overshoot and curve of a movement in a recording, and finds what still moves for a reader who asked for less.
+- **The brand's own skill.** `brand_skill.py build` writes a skill from `brand.json` and the approved book: rules by surface (`rules[].surfaces`), values, templates, a rule finder and a check for finished pieces. Proposals and working notes stay out. `check` fails an unwritten slot, a missing rule, a named file that is not there and a font without a recorded license. Guide: `references/build/brand-skill.md`.
+
+Ideas, with thanks: reading a feeling word as speed and overshoot, letting frequency decide how much moves, and measuring a reference from its frames come from the [Animate UI](https://github.com/imskyleen/animate-ui) skill, which takes part of them from [Emil Kowalski's](https://github.com/emilkowalski/skill). Saying when not to use a part, and a dark value for every light one, come from [affectUI](https://github.com/flohoeller/affectui). Keeping content visible with less motion is also a rule of [Magic UI](https://github.com/magicuidesign/magicui). The curve maths is checked against [bezier-easing](https://github.com/gre/bezier-easing). The words, values and code here are this repository's own; nothing is copied from them.
 
 ## What changed in v1.4.5
 

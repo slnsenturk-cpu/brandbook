@@ -1,0 +1,12 @@
+{
+  "name": "Example",
+  "voice": {
+    "publishedClaims": [
+      {"text": "Uptime of 99.99%", "page": "/", "date": "2026-01-10"},
+      "Trusted by more than 300 member stores",
+      "2.487 milyar TL tasarruf edildi",
+      "ISO 14001 certified"
+    ],
+    "statusWords": ["yayında"]
+  }
+}

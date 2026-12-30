@@ -1,0 +1,90 @@
+{
+ "brand": {
+  "name": "Example"
+ },
+ "color": {
+  "palette": [
+   {
+    "name": "Ink",
+    "hex": "#101418",
+    "role": "text"
+   },
+   {
+    "name": "Paper",
+    "hex": "#FAFAF7",
+    "role": "ground"
+   },
+   {
+    "name": "Teal",
+    "hex": "#0B6E69",
+    "role": "brand"
+   }
+  ],
+  "modes": {
+   "light": {
+    "ground": "Paper",
+    "surface": "#FFFFFF",
+    "subtle": "#EFEFEA",
+    "text": "Ink",
+    "muted": "#5A5F63",
+    "line": "#D8D8D2",
+    "primary": "Teal",
+    "onPrimary": "#FFFFFF",
+    "focus": "Teal",
+    "danger": "#B3261E"
+   },
+   "dark": {
+    "ground": "Ink",
+    "surface": "#1A2026",
+    "subtle": "#232A31",
+    "text": "#5A5F63",
+    "line": "Grey",
+    "primary": "#5CC8C1",
+    "onPrimary": "Ink",
+    "focus": "#5CC8C1",
+    "danger": "#F2B8B5"
+   }
+  }
+ },
+ "type": {
+  "faces": [
+   {
+    "name": "Example Sans",
+    "role": "text"
+   }
+  ],
+  "scale": [
+   {
+    "name": "Body",
+    "sizePx": 16,
+    "lineHeight": 1.5,
+    "weight": 400
+   },
+   {
+    "name": "Heading 1",
+    "sizePx": 40,
+    "lineHeight": 1.1,
+    "weight": 600,
+    "tracking": "-0.02em"
+   }
+  ]
+ },
+ "spacing": {
+  "steps": [
+   8,
+   16,
+   24
+  ]
+ },
+ "shape": {
+  "radius": {
+   "control": 8
+  }
+ },
+ "motion": {
+  "tokens": {
+   "--fast": "150ms",
+   "--settle": "cubic-bezier(.2, 0, 0, 1)"
+  }
+ }
+}

@@ -1,4 +1,5 @@
-"""Tests for the script fixes in v1.4.1, v1.4.2 and v1.4.3, for setup_check.py and for hover_contrast.py. Run from the repository root:
+"""Tests for the script fixes in v1.4.1, v1.4.2, v1.4.3 and v1.5, for setup_check.py, hover_contrast.py, motion_curve.py,
+motion_read.py, brand_skill.py, tokens_export.py, single_file.py, book_text.py and template_check.py. Run from the repository root:
 
   python -m unittest discover tests
 
@@ -444,7 +445,9 @@ class HoverContrast(unittest.TestCase):
         r, data, _ = self.check('hover-crossfade.html', '--reduced')
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual([s['at'] for s in data['results'][0]['steps']], [1])
-        self.assertIn('still animates with reduced motion', r.stdout)
+        self.assertNotIn('with reduced motion (', r.stdout)  # a change of color may stay
+        r, _, _ = self.check('hover-lift.html', '--reduced')
+        self.assertIn('still moves with reduced motion (transform, 300 ms)', r.stdout)
 
 
 class RulesRecord(unittest.TestCase):
@@ -581,6 +584,444 @@ class AuditPdfOutputs(unittest.TestCase):
         self.assertTrue(any('no one-line meaning' in n for n in notes))
         self.assertTrue(any('opens with finding numbers' in n for n in notes))
         self.assertTrue(any(n.startswith('verdict') for n in notes))
+
+
+class ClaimsFigures(unittest.TestCase):
+    """What reads as a claim, without a browser."""
+    def kinds(self, text, copy=True):
+        import claims_check as c
+        return [(f['value'], f['kind']) for f in c.figures(text, copy)[0]]
+
+    def test_any_trade_and_any_language(self):
+        for text in ('99.99% uptime', '30% less energy', '%99,99 eri\u015filebilirlik', '300+ stores', "300'den fazla \u015fube", '40 branches',
+                     '28 ki\u015filik ekip', '2,487 milyar TL tasarruf', '$2M saved', '3 million transactions', '10,000 teams', '3x faster', '50 kW per rack',
+                     '120 rooms in Lisbon', 'ISO 14001', 'SOC 2', 'since 2019', 'Uptime: 99.9%'):
+            self.assertTrue(self.kinds(text), text)
+
+    def test_what_is_not_a_claim(self):
+        for text in ('Logo 24 px', '1920 \u00d7 1080', '16:9', 'contrast 4.5:1', '01 Logo', '#0B0C0C', 'v1.2', '14 January', '14 Ocak', '2 of 4', '4,5 mm'):
+            self.assertEqual(self.kinds(text), [], text)
+
+    def test_figure_and_unit_in_two_elements(self):
+        self.assertEqual(self.kinds('2,487 \u2022 milyar TL', copy=False), [('2,487 milyar TL', 'try billion')])
+        self.assertEqual(self.kinds('% \u2022 85', copy=False), [('% 85', 'percent')])
+        self.assertTrue(self.kinds('500 \u2022 stores'))
+
+    def test_unjudged_is_listed(self):
+        import claims_check as c
+        self.assertEqual(c.figures('Your cart: 129,00 \u20ac'), ([], ['129,00 \u20ac']))
+
+    def test_mockup_needs_a_known_noun(self):
+        self.assertEqual(self.kinds('7 \u015fube', copy=False), [])
+        self.assertTrue(self.kinds('7 stores', copy=False))
+
+
+@unittest.skipUnless(HAVE_PW, 'playwright is not installed')
+class ClaimsCheck(unittest.TestCase):
+    def check(self, name):
+        return run('claims_check.py', os.path.join(FIX, name), '--brand', os.path.join(FIX, 'brand-claims.json'))
+
+    def test_published_in_any_spelling(self):
+        r = self.check('claims-clean.html')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('every statement read is published', r.stdout)
+        self.assertIn('7 data-copy blocks', r.stdout)
+
+    def test_unpublished_is_found(self):
+        r = self.check('claims-defect.html')
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        for v in ('99.9%', '30%', '40 ', '2,487 milyon TL', '300 ', '$2M', 'ISO 9001', '\u0130zmir \u00b7 yay\u0131nda'):
+            self.assertIn(v, r.stdout)
+        self.assertIn('8 statements not in voice.publishedClaims', r.stdout)
+        self.assertIn('read these yourself: 129,00 \u20ac (p1)', r.stdout)
+
+    def test_nothing_marked_is_not_a_pass(self):
+        r = self.check('claims-unmarked.html')
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn('NOT CHECKED: figures', r.stdout)
+        self.assertIn('40%', r.stdout)
+        self.assertNotIn('is published', r.stdout)
+
+
+@unittest.skipUnless(HAVE_PW, 'playwright is not installed')
+class TextOnText(unittest.TestCase):
+    def test_only_the_fault_a_reader_sees(self):
+        r = run('layout_check.py', os.path.join(FIX, 'layout-text-overlap.html'), '--widths', '1280')
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('4 pages, 1 failures', r.stdout)
+        self.assertIn('page 1      rule overlap', r.stdout)
+        self.assertIn('"A caption under a picture" and "The first column of a table"', r.stdout)
+
+
+@unittest.skipUnless(HAVE_PW, 'playwright is not installed')
+class Easing(unittest.TestCase):
+    def check(self, *args):
+        return run('system_check.py', os.path.join(FIX, 'system-easing.html'), *args)
+
+    def test_curve_that_is_no_token_fails(self):
+        for args in (('--tokens', os.path.join(FIX, 'tokens-easing.css')), ('--brand', os.path.join(FIX, 'brand-easing.json'))):
+            r = self.check(*args)
+            self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+            self.assertIn('2 durations, 2 easings', r.stdout)
+            self.assertIn('easing not a motion token: 3 values', r.stdout)
+            part = r.stdout.split('easing not a motion token')[1]
+            self.assertIn('  ease  ', part)
+            self.assertIn('cubic-bezier(0.4, 0, 1, 1)', part)
+            self.assertRegex(part, r'linear +1 uses')  # once, not the loop
+
+    def test_no_curve_token_says_not_checked(self):
+        r = self.check('--tokens', os.path.join(FIX, 'tokens-component.css'))
+        self.assertIn('NOT CHECKED: easing', r.stdout)
+
+
+class MotionCurve(unittest.TestCase):
+    def test_curve_against_a_reference(self):
+        # progress at 10, 25, 50, 75 and 90% of the time, from bezier-easing (github.com/gre/bezier-easing)
+        import motion_curve as m
+        for p, want in (((.2, 0, 0, 1), (.15625, .60722, .87783, .97548, .99646)), ((.34, 1.56, .64, 1), (.40393, .81629, 1.0874, 1.05965, 1.01262)),
+                        ((0, 0, 1, .5), (None, None, .3125, None, None))):
+            f = m.bezier(p)
+            for x, y in zip((.1, .25, .5, .75, .9), want):
+                if y is not None:
+                    self.assertAlmostEqual(f(x), y, 4)
+
+    def test_each_character_keeps_its_own_limit(self):
+        import motion_curve as m
+        for c in m.CHARACTERS:
+            b = {'motion': {'character': {'id': c['id'], 'by': 'x', 'date': '2026-01-10'}, 'tokens': c['tokens']}}
+            self.assertEqual(m.check(b)[0], [], c['id'])
+
+    def test_words_find_their_character(self):
+        import motion_curve as m
+        opts, unknown = m.propose(['Calm', 'g\u00fcvenilir', 'purple'])
+        self.assertEqual((opts[0]['id'], opts[0]['recommended'], unknown), ('calm', True, ['purple']))
+        self.assertGreaterEqual(len(opts), 2)
+        self.assertFalse(m.propose(['purple'])[0][0]['recommended'])
+
+    def test_a_bounce_in_a_calm_brand_fails(self):
+        tmp = tempfile.mkdtemp()
+        try:
+            f = os.path.join(tmp, 'brand.json')
+            b = {'motion': {'character': {'id': 'calm', 'by': 'Brand owner', 'date': '2026-01-10', 'exempt': ['--line']},
+                            'tokens': {'--fast': '150ms', '--line': '4s', '--long': '900ms', '--enter': 'cubic-bezier(.34, 1.56, .64, 1)'}}}
+            json.dump(b, open(f, 'w'))
+            r = run('motion_curve.py', 'check', '--brand', f)
+            self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+            self.assertIn('--enter: cubic-bezier(.34, 1.56, .64, 1) goes 9.8% past its end, the calm character allows 0%', r.stdout)
+            self.assertIn('--long: 900ms is outside the calm range of 150 to 600 ms', r.stdout)
+            self.assertIn('2 failures', r.stdout)
+            json.dump({'motion': {}}, open(f, 'w'))
+            self.assertEqual(run('motion_curve.py', 'check', '--brand', f).returncode, 2)
+        finally:
+            shutil.rmtree(tmp)
+
+    def test_drawing_is_valid_svg(self):
+        import motion_curve as m
+        import xml.dom.minidom as x
+        d = x.parseString(m.svg('cubic-bezier(.34, 1.56, .64, 1)', 300, frames=5))
+        self.assertEqual(len(d.getElementsByTagName('rect')), 5)
+
+
+@unittest.skipUnless(HAVE_PW and HAVE_PIXELS, 'playwright, numpy or pillow is not installed')
+class MotionRead(unittest.TestCase):
+    def page(self, name, *more):
+        return run('motion_read.py', 'page', os.path.join(FIX, name), *more)
+
+    def test_page_is_read(self):
+        r = self.page('motion-page.html')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('MOVES ON ITS OWN  span', r.stdout)
+        self.assertIn('height (1)', r.stdout)
+        self.assertNotIn('ease-in', r.stdout)  # the wrong-use tile
+
+    def test_less_motion(self):
+        r = self.page('motion-page.html', '--reduced')
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('STILL MOVES  div.card: transform', r.stdout)
+        self.assertNotIn('div.card: opacity', r.stdout)
+        r = self.page('motion-page-reduced.html', '--reduced')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('1 change of color or opacity stays', r.stdout)
+
+    def test_movement_no_stylesheet_names_is_found(self):
+        tmp = tempfile.mkdtemp()
+        try:
+            f = os.path.join(tmp, 'script.html')
+            open(f, 'w').write('<body><div id=a style="position:absolute;width:200px;height:200px;background:#000"></div>'
+                               '<script>let x=0;setInterval(()=>{x+=40;a.style.left=x%900+"px"},100)</script></body>')
+            r = run('motion_read.py', 'page', f, '--reduced')
+            self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+            self.assertIn('no stylesheet names', r.stdout)
+        finally:
+            shutil.rmtree(tmp)
+
+    def test_nothing_to_read_is_not_a_pass(self):
+        self.assertEqual(self.page('claims-clean.html').returncode, 2)
+
+    def test_a_recording_gives_back_the_movement_it_shows(self):
+        try:
+            import cv2
+        except ImportError:
+            self.skipTest('opencv is not installed')
+        import numpy as np
+        import motion_curve as mc
+        tmp = tempfile.mkdtemp()
+        try:
+            for curve, ms, over in (('cubic-bezier(.2, 0, 0, 1)', 400, 0), ('cubic-bezier(.34, 1.56, .64, 1)', 500, 9.8)):
+                f, path = mc.bezier(mc.parse(curve)), os.path.join(tmp, f'{ms}.mp4')
+                w = cv2.VideoWriter(path, cv2.VideoWriter_fourcc(*'mp4v'), 60, (640, 160))
+                if not w.isOpened():
+                    self.skipTest('this opencv cannot write a recording')
+                for i in range(66):
+                    im = np.full((640, 2560, 3), 255, np.uint8)
+                    x = int(round((40 + f(min(1, max(0, (i / 60 - .3) / (ms / 1000)))) * 480) * 4))
+                    cv2.rectangle(im, (x, 200), (x + 192, 392), (90, 60, 20), -1)
+                    w.write(cv2.resize(im, (640, 160), interpolation=cv2.INTER_AREA))
+                w.release()
+                out = os.path.join(tmp, 'out.json')
+                r = run('motion_read.py', 'video', path, '--json', out)
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                d = json.load(open(out))
+                self.assertAlmostEqual(d['ms'], ms, delta=20)
+                self.assertAlmostEqual(d['overshoot'], over, delta=.6)
+                self.assertEqual(mc.parse(d['curve']), mc.parse(curve))
+        finally:
+            shutil.rmtree(tmp)
+
+
+class TokensExport(unittest.TestCase):
+    def export(self, name, *more):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        r = run('tokens_export.py', os.path.join(FIX, name), '--out', tmp, *more)
+        return r, lambda f: open(os.path.join(tmp, f), encoding='utf-8').read()
+
+    def test_light_and_dark(self):
+        r, read = self.export('brand-modes.json')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        light, dark = read('tokens.css').split('.dark, [data-theme="dark"]')
+        self.assertIn('--brand-color-text: #101418;', light)
+        self.assertIn('--brand-color-text: #FAFAF7;', dark)
+        self.assertNotIn('--spacing-8:', read('tailwind.css'))  # would change what Tailwind's own p-8 means
+        self.assertIn('--spacing-space-8: var(--brand-space-8);', read('tailwind.css'))
+        self.assertIn(':root, .dark, [data-theme="dark"] {', read('shadcn.css'))  # a dark section inside a light page
+        self.assertIn('--primary-foreground: var(--brand-color-on-primary);', read('shadcn.css'))
+        d = json.loads(read('tokens.tokens.json'))
+        self.assertEqual(d['color']['dark']['text']['$value']['hex'], '#fafaf7')
+        self.assertEqual(d['easing']['settle']['$value'], [.2, 0, 0, 1])
+        self.assertEqual(d['duration']['fast']['$value'], {'value': 150.0, 'unit': 'ms'})
+
+    def test_a_role_without_its_dark_value_is_not_sent(self):
+        r, _ = self.export('brand-modes-defect.json')
+        self.assertEqual(r.returncode, 1)
+        self.assertIn('muted: a value for light, none for dark', r.stdout)
+        self.assertIn('dark: text on ground 2.86:1, needs 4.5:1 (WCAG 2.2, 1.4.3)', r.stdout)
+        self.assertEqual(r.stdout.count('line'), 1)
+
+    def test_no_modes_is_not_a_pass(self):
+        self.assertEqual(self.export('brand-record.json')[0].returncode, 2)
+
+
+@unittest.skipUnless(HAVE_PW and HAVE_PIXELS, 'playwright, numpy or pillow is not installed')
+class SingleFile(unittest.TestCase):
+    def make(self, name, *more):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        out = os.path.join(tmp, 'one.html')
+        r = run('single_file.py', os.path.join(FIX, 'single', name), '--out', out, *more)
+        return r, open(out, encoding='utf-8').read()
+
+    def test_everything_is_inside_and_looks_the_same(self):
+        r, s = self.make('book.html')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('Read: 3 pages, 1 embedded. Compared as pictures: 3', r.stdout)
+        self.assertIn('srcdoc=', s)
+        self.assertIn('<code>src="photo.png"</code>', s)  # an example of code stays an example
+        self.assertIn('Written by a script', s)
+
+    def test_smaller_leaves_the_logo_alone(self):
+        import base64
+        r, s = self.make('book.html', '--smaller')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        logo = open(os.path.join(FIX, 'single', 'logo', 'mark.svg'), 'rb').read()
+        self.assertIn(base64.b64encode(logo).decode(), s)
+
+    def test_what_is_missing_is_named(self):
+        r, _ = self.make('book-defect.html')
+        self.assertEqual(r.returncode, 1)
+        self.assertIn('not found: css/gone.css', r.stdout)
+        self.assertIn('on the internet, not put in: https://example.com/x.png', r.stdout)
+
+
+class Sentences(unittest.TestCase):
+    def test_cut(self):
+        import book_text as t
+        self.assertEqual(t.sentences('Use 3.5 mm. Not less, e.g. on a pen. \u201cWhy?\u201d Because.'), ['Use 3.5 mm.', 'Not less, e.g. on a pen.', '\u201cWhy?\u201d', 'Because.'])
+        self.assertEqual(t.sentences('Logo, renk vb. \u00f6\u011feler. \u0130kinci c\u00fcmle.'), ['Logo, renk vb. \u00f6\u011feler.', '\u0130kinci c\u00fcmle.'])
+
+
+@unittest.skipUnless(HAVE_PW, 'playwright is not installed')
+class BookText(unittest.TestCase):
+    def compare(self, a, b):
+        return run('book_text.py', 'compare', os.path.join(FIX, a), os.path.join(FIX, b))
+
+    def test_the_same_book(self):
+        r = self.compare('text-source.html', 'text-source.html')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_an_added_page_does_not_change_the_others(self):
+        r = self.compare('text-published.html', 'text-source.html')
+        self.assertEqual(r.returncode, 1)
+        self.assertIn('pages with other text: 1 (places with another figure: 1); with other pictures: 0; only published: 1; only in the source: 0', r.stdout)
+        self.assertIn('published: Keep 32 px on every side.', r.stdout)
+        self.assertIn('source: Keep 24 px on every side.', r.stdout)
+        self.assertIn('Only in the published edition: 2 \u00b7 A page a colleague added', r.stdout)
+
+    def test_sheet(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        out = os.path.join(tmp, 'text.md')
+        r = run('book_text.py', 'sheet', os.path.join(FIX, 'text-source.html'), '--out', out)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('1 longer than 25 words, 1 runs of very short sentences, 1 printed on more than one page', r.stdout)
+        s = open(out, encoding='utf-8').read()
+        self.assertIn('- Reason Closer than this, the logo reads as part of what stands beside it.', s)  # kept apart by a margin only
+
+
+@unittest.skipUnless(HAVE_PW, 'playwright is not installed')
+class TemplateCheck(unittest.TestCase):
+    def check(self, folder, *more):
+        d = os.path.join(FIX, 'templates')
+        return run('template_check.py', os.path.join(d, folder), '--brand', os.path.join(d, 'brand.json'), *more)
+
+    def test_good(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        r = self.check('good', '--sheet', os.path.join(tmp, 's.png'))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertGreater(os.path.getsize(os.path.join(tmp, 's.png')), 1000)
+
+    def test_every_fault_once(self):
+        r = self.check('bad')
+        self.assertEqual(r.returncode, 1)
+        for w in ('size: 1080 x 1300 px', '"library.example" is 20 px from the edge', '"Cut off" is cut off', 'reaches the eye at 7.9 px', 'logo: none found', '#C71585', 'text runs out of h1'):
+            self.assertEqual(r.stdout.count(w), 1, w + '\n' + r.stdout)
+        self.assertNotIn('Meant to leave', r.stdout)
+
+
+@unittest.skipUnless(HAVE_PW, 'playwright is not installed')
+class DirectionBoard(unittest.TestCase):
+    def test_language_and_typography(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        mark = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4"><rect width="4" height="4"/></svg>'
+        open(os.path.join(tmp, 'a.svg'), 'w').write(mark)
+        opt = lambda i, *s: {'id': i, 'title': f'Idea {i}', 'reason': 'From its own data.', 'meaning': 'One bar is one shelf.', 'sample': 'a.svg', 'applied': [{'name': n, 'file': 'a.svg'} for n in s]}
+        d = {'brand': {'name': 'Example', 'colors': {'primary': '#0F5C4A'}}, 'lang': 'tr', 'labels': {'Option': 'Se\u00e7enek'},
+             'language': {'options': [opt('A', 'Post', 'Poster'), opt('B', 'Post')]},
+             'typography': {'letters': '\u011f\u0131', 'options': [{'id': 'A', 'title': 'Not there', 'reason': 'x', 'display': {'family': 'No Such Face 123'}}]}}
+        json.dump(d, open(os.path.join(tmp, 'd.json'), 'w'))
+        r = run('direction_board.py', 'render', os.path.join(tmp, 'd.json'), '--out', os.path.join(tmp, 'b.html'), '--png', os.path.join(tmp, 'b.png'))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('different surfaces: Post, Poster; Post', r.stdout)
+        self.assertIn('option A: No Such Face 123 did not load', r.stdout)
+        s = open(os.path.join(tmp, 'b.html'), encoding='utf-8').read()
+        self.assertIn('Se\u00e7enek B', s)
+        self.assertIn('license not recorded', s)
+
+
+class RuleReasons(unittest.TestCase):
+    def test_reason_is_asked_for_and_must_be_printed(self):
+        a = (os.path.join(FIX, 'brand-why.json'), os.path.join(FIX, 'record-why.html'))
+        r = run('rules_check.py', *a, '--why')
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('b: its reason is recorded but not printed under it (page 3)', r.stdout)
+        self.assertIn('c: standard, but no evidence (the standard and its clause) is recorded', r.stdout)
+        self.assertIn('d: no reason (why) is recorded', r.stdout)
+        self.assertNotIn('- a: ', r.stdout.split('## Proposals')[0])  # rule and reason in one paragraph is as recorded
+        self.assertIn('3 failures', r.stdout)
+
+    def test_without_the_flag_it_is_a_note(self):
+        r = run('rules_check.py', os.path.join(FIX, 'brand-record.json'), os.path.join(FIX, 'record-clean.html'))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('2 of 2 rules have no reason (why) recorded', r.stdout)
+
+
+class BrandSkill(unittest.TestCase):
+    REC = os.path.join(FIX, 'brand-skill-record.json')
+
+    def test_build_write_check_and_use(self):
+        tmp = tempfile.mkdtemp()
+        try:
+            out = os.path.join(tmp, 'ornek-is-brand')
+            r = run('brand_skill.py', 'build', self.REC, '--out', out, '--book', os.path.join(FIX, 'record-clean.html'))
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertIn('3 rules on 3 surfaces', r.stdout)
+            self.assertIn('1 proposals left out', r.stdout)
+            read = lambda *p: open(os.path.join(out, *p), encoding='utf-8').read()
+            self.assertIn('- Body text has a contrast of at least 4.5:1. (Standard: WCAG 2.2, 1.4.3)\n  Reason: People with low vision', read('references', 'rules', 'social.md'))
+            self.assertNotIn('never shows a photo', read('references', 'rules', 'social.md'))
+            self.assertNotIn('nobody outside', read('assets', 'brand.json'))
+            self.assertNotIn('Example owner', read('assets', 'brand.json'))
+            self.assertNotIn('check/logo.md', read('assets', 'rules.json'))
+            self.assertIn('name: ornek-is-brand', read('SKILL.md'))
+            self.assertIn('Not for: a holiday. Take instead: The greeting card', read('references', 'parts.md'))
+            self.assertIn('references/parts.md', read('SKILL.md'))
+            self.assertNotIn('folder-of-letters', read('assets', 'brand.json'))
+            r = run('brand_skill.py', 'check', out, '--brand', self.REC)
+            self.assertEqual(r.returncode, 1)
+            self.assertIn('not written yet', r.stdout)
+            # the slots written by hand
+            import re
+            md = re.sub(r'\[WRITE:[^\]]*\]', 'Written by hand', read('SKILL.md'))
+            open(os.path.join(out, 'SKILL.md'), 'w', encoding='utf-8').write(md)
+            r = run('brand_skill.py', 'check', out, '--brand', self.REC)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            # a second build keeps what was written
+            r = run('brand_skill.py', 'build', self.REC, '--out', out)
+            self.assertIn('SKILL.md kept as it is', r.stdout)
+            self.assertEqual(read('SKILL.md'), md)
+            # the two scripts of the skill, on their own
+            py = lambda *a: subprocess.run([sys.executable, *a], capture_output=True, text=True, timeout=60)
+            r = py(os.path.join(out, 'scripts', 'rules.py'), '--find', 'CONTRAST')
+            self.assertIn('4.5:1', r.stdout)
+            bad = os.path.join(tmp, 'bad.html')
+            open(bad, 'w').write('<style>p{color:#FF00FF;font-family:"Comic Sans";transition:color 150ms ease}</style>\n<p>A revolutionary post, &#8364;5</p>')
+            r = py(os.path.join(out, 'scripts', 'check.py'), bad)
+            self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+            for w in ('#FF00FF', 'comic sans', 'ease is not', 'revolutionary', 'says nothing'):
+                self.assertIn(w, r.stdout)
+            self.assertIn('4 to fix', r.stdout)
+            # a rule taken out by hand is missed
+            f = os.path.join(out, 'references', 'rules', 'common.md')
+            open(f, 'w').write('# Everywhere\n')
+            self.assertIn('rule logo.min is in the record', run('brand_skill.py', 'check', out, '--brand', self.REC).stdout)
+        finally:
+            shutil.rmtree(tmp)
+
+    def test_book_text(self):
+        import brand_skill as s
+        tmp = tempfile.mkdtemp()
+        try:
+            f = os.path.join(tmp, 'b.html')
+            open(f, 'w', encoding='utf-8').write('<section class="page" data-page="02.1"><header>Head</header><h1><span>Clear</span> <b>space</b></h1>'
+                                                 '<p>One <i>line</i>.</p><ul><li>A rule.<span class="why"><b>Reason</b>Because.</span></li></ul>'
+                                                 '<table><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table><script>x()</script></section>')
+            p = s.pages_md(f, '[data-page]')
+            self.assertEqual([p[0]['page'], p[0]['title']], ['02.1', 'Clear space'])
+            for want in ('## Clear space', 'One line.', '- A rule.\n  Reason Because.', '| A | B |\n|---|---|\n| 1 | 2 |'):
+                self.assertIn(want, p[0]['md'])
+            self.assertNotIn('Head', p[0]['md'])
+            self.assertNotIn('x()', p[0]['md'])
+        finally:
+            shutil.rmtree(tmp)
+
+
+class Schema(unittest.TestCase):
+    def test_every_rule_source_is_in_the_schema(self):
+        import rules_check as r
+        s = json.load(open(os.path.join(ROOT, 'assets', 'brand.schema.json'), encoding='utf-8'))
+        self.assertEqual(sorted(s['properties']['rules']['items']['properties']['source']['enum']), sorted(r.SOURCES))
 
 
 def pdf_pages(path):

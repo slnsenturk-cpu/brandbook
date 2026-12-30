@@ -18,7 +18,7 @@ Keep the logo source folder read-only in spirit: anything derived from the logo 
 ## Pages
 
 - Page size 1200 × 675 pt (16:9), the same for HTML and PDF. Start every page from `assets/template/page.html` and `assets/template/page.css`.
-- The template marks the parts of a page with data attributes that `scripts/layout_check.py` reads: `data-page`, `data-zone`, `data-figure`, `data-lead`, `data-stage` (an embedded interface), `data-callout` and `data-target`. Keep them on every page you build; the checks depend on them.
+- The template marks the parts of a page with data attributes that `scripts/layout_check.py` reads: `data-page`, `data-zone`, `data-figure`, `data-lead`, `data-stage` (an embedded interface), `data-callout` and `data-target`. Keep them on every page you build; the checks depend on them. A rule is an element with `data-rule`, its reason a `class="why"` element inside it or right after it.
 - Read every value from `brand.json` through `tokens.css`. A literal hex value or pixel size in a page is a bug.
 - Embed what the HTML needs (fonts, images as data URIs or relative files in the same folder) so that `guidelines.html` works when opened from disk. Hover and motion examples must work from disk too.
 
@@ -42,14 +42,18 @@ python scripts/banned_words.py --brand brand.json guidelines.html
 python scripts/layout_check.py guidelines.html --widths 1280 1440 1920 --brand brand.json
 python scripts/system_check.py guidelines.html --tokens tokens.css --brand brand.json
 python scripts/claims_check.py guidelines.html --brand brand.json
-python scripts/rules_check.py brand.json guidelines.html --tokens tokens.css --md check/rules.md
+python scripts/rules_check.py brand.json guidelines.html --tokens tokens.css --why --md check/rules.md
+python scripts/motion_curve.py check --brand brand.json
+python scripts/motion_read.py page guidelines.html --reduced
+python scripts/template_check.py templates/ --brand brand.json --sheet check/templates.png --md check/templates.md
+python scripts/book_text.py sheet guidelines.html --out check/text.md
 python scripts/text_contrast.py guidelines.html --brand brand.json --md check/contrast.md
 python scripts/hover_contrast.py guidelines.html --brand brand.json --strips check/hover --md check/hover.md
 python scripts/chart_check.py guidelines.html --brand brand.json --md check/charts.md
 python scripts/icon_check.py icons/ --md check/icons.md
 ```
 
-Mark example copy in the book's pages with `data-copy` so `claims_check.py` reads it; it reads every embedded mockup whole, menus and hidden panels included. Copy that is knowingly not yet published carries `data-placeholder` and a visible PLACEHOLDER label. A value used outside the system on purpose (a wrong-use demo, a reproduced third-party page) sits inside `data-off-system`. A component measure kept outside the spacing scale is a named token in `tokens.css` (or listed in `brand.json` `spacing.componentTokens`); `system_check.py` lists those apart instead of failing them. It also fails when the cover, footers and separators state more than one version (`--version-in` names where else to read), and when a custom property name is declared as two kinds of value. Both rendering checks read each embedded page (an iframe with a local src) once at its own size. `text_contrast.py` measures every rendered text over its real ground against `color.contrast` and `color.never`; text over an image or a gradient is listed as not measured, never guessed. `hover_contrast.py` steps every hover and focus transition from 0% to 100%, one step per display frame at 60 Hz, and measures each character from pixels, so a label that breaks up between two passing end states fails; look at the strip it writes for each failure. A change drawn by a script or landing at once has no steps: it is listed, so look at those by hand. Run it again with `--reduced` when the book states a reduced-motion rule. `rules_check.py` fails when a page prints a recorded rule with an addition the record lacks, or when a stylesheet declares a recorded token at the root with another value. A chart color decided outside the slots is recorded in `color.chart.<ground>.exceptions` with a name and a hex; `chart_check.py` then passes it and notes each use.
+Mark example copy in the book's pages with `data-copy` so `claims_check.py` reads it; it reads every embedded mockup whole, menus and hidden panels included. With nothing marked and nothing embedded it exits 2: the figures were not checked. Copy that is knowingly not yet published carries `data-placeholder` and a visible PLACEHOLDER label. A value used outside the system on purpose (a wrong-use demo, a reproduced third-party page) sits inside `data-off-system`. A component measure kept outside the spacing scale is a named token in `tokens.css` (or listed in `brand.json` `spacing.componentTokens`); `system_check.py` lists those apart instead of failing them. It also fails when the cover, footers and separators state more than one version (`--version-in` names where else to read), and when a custom property name is declared as two kinds of value. Both rendering checks read each embedded page (an iframe with a local src) once at its own size. `text_contrast.py` measures every rendered text over its real ground against `color.contrast` and `color.never`; text over an image or a gradient is listed as not measured, never guessed. `hover_contrast.py` steps every hover and focus transition from 0% to 100%, one step per display frame at 60 Hz, and measures each character from pixels, so a label that breaks up between two passing end states fails; look at the strip it writes for each failure. A change drawn by a script or landing at once has no steps: it is listed, so look at those by hand. Run it again with `--reduced` when the book states a reduced-motion rule. `rules_check.py` fails when a page prints a recorded rule with an addition the record lacks, or when a stylesheet declares a recorded token at the root with another value. A chart color decided outside the slots is recorded in `color.chart.<ground>.exceptions` with a name and a hex; `chart_check.py` then passes it and notes each use.
 
 Before delivery, audit the finished book with Mode 2 and build the audit PDF. Deliver only when no blocker or major is left open without the person's decision.
 
@@ -70,6 +74,30 @@ python scripts/deck_compare.py deck.pptx --canvas canvas/ --texts texts.json --o
 
 When the person edits the exported file and sends it back, read what they changed (sizes, positions, widths) from the file itself before changing anything: their edits are directions.
 
+## Before a published book is published again
+
+A book that lives at a link gets edited there: a colleague corrects a word, a rule is rewritten in the hosted page. The next build knows nothing of it and writes over it. Before every new edition of a published book:
+
+```bash
+python scripts/book_text.py compare <the published page: a file or its address> guidelines.html --md check/published.md
+```
+
+It names every page whose words, figures or pictures differ, matches pages by their text (so an added page does not make all later ones look new), and exits 1 when something differs. Read the list with the person, carry what should stay into the source and into `brand.json`, build, and compare again. Never publish over a difference nobody looked at.
+
+## The site and the app get the same values
+
+When a team builds a site or an app from the book, hand over the values as files, not as pages to copy from:
+
+```bash
+python scripts/tokens_export.py brand.json --out site-tokens/
+```
+
+It writes the brand's roles (`color.modes`: what is the ground, the text, the line, in light and in dark), sizes, spacing and motion as plain CSS, as a Tailwind CSS 4 theme, under shadcn/ui's names, and in the Design Tokens Format for other tools. It stops at the two faults that show up on the first dark page: a role with a value in one mode only, and text or a focus ring under its contrast. Offer it when the person mentions a site or an app; write the files again whenever `brand.json` changes.
+
+## The brand's own skill
+
+Once the book is approved, offer to turn it into a skill that produces new work with it: `brand-skill.md`.
+
 ## Rounds and reporting
 
 Work in rounds. A round ends with a short report to the person:
@@ -82,7 +110,17 @@ Stop after the report. Do not start the next round until the person answers.
 
 ## Delivery
 
-An HTML book loads its images, logos, fonts and embedded pages from the folders beside it, so `guidelines.html` sent on its own opens with every picture missing. Never hand over the HTML file alone. Make the share package and send that:
+An HTML book loads its images, logos, fonts and embedded pages from the folders beside it, so `guidelines.html` sent on its own opens with every picture missing. Never hand over that file alone. There are two ways, for two readers.
+
+**For people who read:** one file that holds everything.
+
+```bash
+python scripts/single_file.py guidelines.html --out <brand>-guidelines.html --smaller
+```
+
+It puts every picture, font, style and embedded page inside, then opens the file alone with the network off and compares it with the original, page by page. `--smaller` stores photographs as WebP and leaves the logo and icon folders untouched. Tell the person the size: above about 25 MB many mail services refuse it, so send a link.
+
+**For people who work with it:** the share package.
 
 ```bash
 python scripts/share_package.py guidelines.html --out <brand>-guidelines-share.zip --name <brand>-guidelines

@@ -17,10 +17,11 @@ import argparse, importlib.util, json, os, shutil, sys
 # package that is not listed here, or when a list names a script that does not import it.
 PACKAGES = [
     ('playwright', 'playwright', 'layout_check, system_check, text_contrast, hover_contrast, claims_check, '
-                                 'direction_board, logo_inspect, place_logo, audit_pdf, share_package'),
-    ('cv2', 'opencv-python', 'place_logo, audit_pdf'),
-    ('numpy', 'numpy', 'logo_inspect, place_logo, hover_contrast'),
-    ('PIL', 'pillow', 'logo_inspect, deck_compare, hover_contrast'),
+                                 'direction_board, logo_inspect, place_logo, audit_pdf, share_package, motion_curve, motion_read, '
+                                 'single_file, book_text, template_check'),
+    ('cv2', 'opencv-python', 'place_logo, audit_pdf, motion_read'),
+    ('numpy', 'numpy', 'logo_inspect, place_logo, hover_contrast, motion_read, single_file'),
+    ('PIL', 'pillow', 'logo_inspect, deck_compare, hover_contrast, motion_read, single_file, book_text'),
     ('markdown', 'markdown', 'audit_pdf'),
 ]
 # (command, scripts that need it)

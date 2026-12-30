@@ -16,6 +16,11 @@ Reads the data attributes the page template uses:
                    (its parent); space a sibling fills, such as a caption row under it, is not blank.
                    A stage that draws its own frame (a border or an outline) has no blank band to
                    measure: the space beside it is page space, not the inside of a frame
+  no attribute needed                            overlap: two texts printed on top of each other. Each line of text is
+                   compared with every other line on the page, letters only (the empty part of a line box
+                   does not count). Not reported: text inside a wrong-use tile (.tile.wrong, [data-wrong]) or
+                   data-off-system, text under 20% opacity, text a solid element covers, the same words
+                   printed twice in one place (a glow, a shadow), and anything inside data-overlap-ok
 Also: any element overflowing its page horizontally, and text overflowing its box. The overflow rule
 measures what is visible: an element clipped by an ancestor inside the page (overflow hidden or clip,
 a detail crop, a drawing cut by its frame) is not reported.
@@ -33,7 +38,7 @@ JS = r"""
 (cfg) => {
   const out = [];
   const pages = [...document.querySelectorAll(cfg.sel)];
-  const read = {lead: 0, zone: 0, callout: 0, stage: 0};
+  const read = {lead: 0, zone: 0, callout: 0, stage: 0, lines: 0};
   const r = el => el.getBoundingClientRect();
   const tagOf = el => {
     const c = (el.getAttribute('class') || '').trim().split(/\s+/)[0];
@@ -46,6 +51,53 @@ JS = r"""
       if (ox === 'hidden' || ox === 'clip') return true;
     }
     return false;
+  };
+  // opacity as it is seen: the element's own times that of every ancestor
+  const seen = el => {
+    let o = 1;
+    for (let a = el; a && a.nodeType === 1; a = a.parentElement) o *= parseFloat(getComputedStyle(a).opacity);
+    return o;
+  };
+  // every printed line of text on a page: [left, top, right, bottom, element, words]; the box is cut to
+  // the height of the letters, and to every ancestor that clips
+  const linesOf = page => {
+    const out = [], w = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = w.nextNode())) {
+      const t = n.textContent.replace(/\s+/g, ' ').trim(), el = n.parentElement;
+      if (!t || !el || el.closest('script, style, noscript, title, desc, [data-off-system], [data-wrong], .tile.wrong, [data-overlap-ok]')) continue;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === 'hidden' || cs.display === 'none' || seen(el) < 0.2) continue;
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      const clips = [];
+      for (let a = el; a && a !== page.parentElement; a = a.parentElement) {
+        const c = getComputedStyle(a);
+        if (c.overflowX !== 'visible' || c.overflowY !== 'visible') clips.push(r(a));
+      }
+      for (const b of range.getClientRects()) {
+        if (b.width < 4 || b.height < 6) continue;
+        const h = Math.min(b.height, parseFloat(cs.fontSize) * 0.8), y = b.top + (b.height - h) / 2;
+        const box = [b.left, y, b.right, y + h];
+        clips.forEach(c => { box[0] = Math.max(box[0], c.left); box[1] = Math.max(box[1], c.top);
+                             box[2] = Math.min(box[2], c.right); box[3] = Math.min(box[3], c.bottom); });
+        if (box[2] - box[0] > 3 && box[3] - box[1] > 3) out.push([...box, el, t]);
+      }
+    }
+    return out;
+  };
+  const solid = el => {
+    if (/^(img|video|canvas|picture|iframe)$/i.test(el.tagName)) return true;
+    const m = getComputedStyle(el).backgroundColor.match(/[\d.]+/g) || [];
+    return m.length === 3 || (m.length > 3 && +m[3] > 0.95);
+  };
+  // true when a solid element lies between the two texts, so the lower one is not seen there
+  const covered = (a, b, x, y) => {
+    const stack = document.elementsFromPoint(x, y);
+    const ia = stack.indexOf(a), ib = stack.indexOf(b);
+    if (ia < 0 || ib < 0) return false;
+    const low = ia > ib ? a : b;
+    return stack.slice(Math.min(ia, ib), Math.max(ia, ib)).some(e => !e.contains(low) && solid(e));
   };
   const dist = (a, b) => {
     const dx = Math.max(b.left - a.right, a.left - b.right, 0);
@@ -112,6 +164,31 @@ JS = r"""
       if (b.width && b.right > pr.right + 1 && getComputedStyle(el).position !== 'fixed' && !clipped(el, page))
         fail('overflow', `${tagOf(el)} runs ${Math.round(b.right - pr.right)} px past the page`);
     });
+    // text printed on text
+    let L = linesOf(page);
+    read.lines += L.length;
+    const hits = [];
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+      const a = L[i], b = L[j];
+      if (Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 3 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 2 && a[5] !== b[5]) hits.push([i, j]);
+    }
+    if (hits.length) {
+      page.scrollIntoView({block: 'start', behavior: 'instant'});
+      L = linesOf(page);  // positions again, now that the page is on screen
+      const told = new Set();
+      hits.forEach(([i, j]) => {
+        const a = L[i], b = L[j];
+        if (!a || !b) return;
+        const x = (Math.max(a[0], b[0]) + Math.min(a[2], b[2])) / 2, y = (Math.max(a[1], b[1]) + Math.min(a[3], b[3])) / 2;
+        if (y > innerHeight) scrollBy(0, y - innerHeight / 2);
+        const now = y > innerHeight ? innerHeight / 2 : y;
+        const key = a[5] + '|' + b[5];
+        if (told.has(key) || covered(a[4], b[4], x, now)) return;
+        told.add(key);
+        fail('overlap', `"${a[5].slice(0, 40)}" and "${b[5].slice(0, 40)}" are printed on each other (${Math.round(Math.min(a[3], b[3]) - Math.max(a[1], b[1]))} px)`);
+        if (y > innerHeight) page.scrollIntoView({block: 'start', behavior: 'instant'});
+      });
+    }
     // text overflowing its box
     page.querySelectorAll('h1,h2,h3,p,li,figcaption,td,th,span,a,button,label').forEach(el => {
       if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== 'visible')
@@ -160,6 +237,7 @@ def main():
             print(f"\n{w} px: {res['pages']} pages, {len(res['failures'])} failures")
             print(f"  read: {rd['lead']} data-lead (rule 1), {rd['zone']} data-zone (rule 2), "
                   f"{rd['callout']} data-callout (rule 3), {rd['stage']} data-stage (rule 6)")
+            print(f"  read: {rd['lines']} lines of text (overlap)")
             for k, rule in (('lead', 1), ('zone', 2), ('callout', 3), ('stage', 6)):
                 if not rd[k]:
                     print(f"  rule {rule} not checked: no data-{k} on any page")

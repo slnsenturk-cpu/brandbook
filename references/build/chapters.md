@@ -11,7 +11,9 @@ Fourteen chapters in four parts. The parts are what the reader navigates by; eac
 
 Every chapter that sets rules ends with a wrong-use page in the standard template. Each page follows the composition rules. A chapter may be skipped only when the brand has nothing in that area (for example no illustration at all); say so on the Contents page rather than leaving a gap.
 
-Iconography (07), Illustration (10) and Image world (11) start from the direction the person picked on the options board (see `imagery.md`, Direction options): the pick becomes the chapter's rules, and the chapter ends with a **Considered directions** page showing the options not picked, each with its sample and its reason, and the reason for the pick. It shows why the rules are what they are, so a later team does not reopen the choice without new facts.
+Typography (04), Brand world (05), Iconography (07), Illustration (10) and Image world (11) start from the direction the person picked on the options board (see `imagery.md`, Direction options): the pick becomes the chapter's rules, and the chapter ends with a **Considered directions** page showing the options not picked, each with its sample and its reason, and the reason for the pick. It shows why the rules are what they are, so a later team does not reopen the choice without new facts.
+
+Every rule on every page carries its reason in one sentence directly under it (`../standards.md`, section 12). Every part a reader chooses between says what it is for, what it is not for and what to take instead (section 16). Running text follows the language standard (section 11).
 
 Below, "must" lists what a reviewer will look for. "Acceptance" is how you know the chapter is done.
 
@@ -54,6 +56,7 @@ The one page a new designer reads first: what the brand is for, in the organizat
 ### 04 Typography
 
 - **Must:** each face with its role (display, text, label, accent), weights in use, license; the type scale as named steps with size, line height, weight and letter spacing; how a heading, body, caption and label look together on a real page; figures (tabular or proportional, and where); minimum sizes for screen and print; wrong use.
+- **Letters of every language the brand writes in,** checked in the font files and shown on the page: accents, the dotted and dotless i, quotation marks, the currency sign. A face without them is not a candidate (`direction_board.py render --png` names what is missing).
 - **Acceptance:** every text style used anywhere in the book is a named step in the scale.
 
 ---
@@ -62,9 +65,11 @@ The one page a new designer reads first: what the brand is for, in the organizat
 
 ### 05 Brand world
 
-An element derived from the logo that gives surfaces their character without repeating the logo (a pattern, a grid, a shape, a texture).
+An element derived from the logo, or from what the organization does, that gives surfaces their character without repeating the logo (a pattern, a grid, a shape, a texture, a way of drawing its own data).
 
-- **Must:** where the element comes from in the logo, shown; the files it exists in (placed, never redrawn); how it may be cropped (by a frame, from a corner, keeping its recognizable center inside) and scaled (uniformly, never below a stated minimum); where it is used and where it is not; wrong use.
+It is picked before it is drawn out: two or three ideas on the options board, each on the same surfaces (see `imagery.md`, Visual language).
+
+- **Must:** what it stands for, in one sentence a new colleague can repeat; where the element comes from in the logo, shown; the files it exists in (placed, never redrawn); how it may be cropped (by a frame, from a corner, keeping its recognizable center inside) and scaled (uniformly, never below a stated minimum); where it is used and where it is not; wrong use.
 - **Acceptance:** every use shown in the book is the placed file; the crop example reads as intentional (cut by two edges, not one).
 
 ### 06 Frames and lines
@@ -82,11 +87,12 @@ How areas are marked on a page and in an interface: frames, hairlines, corner de
 ### 08 Motion
 
 - **Must:**
-  - Motion tokens: durations and easing curves, named, with values (see `../standards.md`, Motion tokens).
-  - A short list of motion rules (what moves, what never moves, reduced-motion behavior).
+  - The character the brand moves with, the brand's own words it comes from, and the reason, as picked on the motion board (`motion.md`).
+  - Motion tokens: durations and easing curves, named, with values, each curve drawn with its frames (`scripts/motion_curve.py draw`; see `../standards.md`, Motion tokens).
+  - How much moves, by how often it is seen; a short list of motion rules (what moves, what never moves, what a reader who asked for less motion sees). `motion.md`, sections 5 and 6.
   - The components that move, each with trigger, change, easing, duration and reduced-motion behavior: buttons, links, navigation link, header on scroll, navigation panel, theme switch, accordion, any brand-specific moment.
   - In HTML, every motion example plays on its own in a loop with a visible Replay control. In the PDF, show start and end states and say so.
-- **Acceptance:** every duration in the book is a token; every "live" example plays without a hidden gesture.
+- **Acceptance:** every duration and every easing curve in the book is a token; `motion_curve.py check` passes; `motion_read.py page guidelines.html --reduced` finds nothing that still moves; every "live" example plays without a hidden gesture.
 
 ### 09 Data, diagrams and components
 
@@ -221,7 +227,8 @@ Charts and diagrams in the book carry sample data and say so on the figure (`SAM
 ### 12 Voice
 
 - **Must:** the principles (from chapter 01) applied to writing, each with a real before and after; approved lines (tagline, signatures, boilerplate) quoted exactly; words to use and words never to use; the claims rule (published claims only, with their exact wording and their boundary sentence where a figure needs one); spelling and style conventions (for example American or British English, number formats, dates).
-- **Acceptance:** every claim in the book's example copy is in `voice.publishedClaims` or marked as a placeholder; `scripts/banned_words.py` passes.
+- **One name for each thing** the brand talks about, as its team says it, with the names not to use (`voice.terms`).
+- **Acceptance:** every claim in the book's example copy is in `voice.publishedClaims` or marked as a placeholder; `scripts/banned_words.py` passes; a native speaker has read the sheet `scripts/book_text.py` writes, or the delivery message says that nobody has.
 
 ---
 
@@ -232,6 +239,10 @@ Charts and diagrams in the book carry sample data and say so on the figure (`SAM
 Real surfaces, built with the system, each shown whole.
 
 - **Must:** the website header (at top of page and after scrolling, dark and light) and hero; a presentation cover and one content slide, built from the layouts and the slide logo rule in chapter 09; a social post and the social avatar; an email signature or a document header; one print item if the brand prints. Each annotated with the sizes and files it uses. Physical surfaces (poster, sign, card, packaging, screen in a room) may be shown as mockups: a generated empty scene with the real logo or layout placed by `scripts/place_logo.py`, labeled `MOCKUP · GENERATED SCENE` (see `imagery.md`).
+- **The templates,** by occasion (`../standards.md`, section 17): a table of the occasions the person listed with how often each comes, then one page per occasion with its templates at a readable size, what it is for, what it is not for, what the person needs before starting, and the longest text each field takes. Rejected templates go on one Considered directions page with the reason, so nobody proposes them again.
+- **Other companies' logos, and ours at theirs** (section 18): the row of logos with the rule for size and order; the page that is sent to partners; the sponsor's page if the brand sponsors.
+- **Before it goes out:** the table of who approves what and whose permission is needed.
+- **Acceptance for the templates:** `scripts/template_check.py` passes on all of them, and the sheet it draws has been looked at with the person; every occasion on the list has a template or a stated reason; every logo of another company has a source and a permission in `application.partnerLogos`, or a line in chapter 14.
 - **Acceptance:** every surface follows the logo's Which-form table and the header standard; nothing is cropped unless the crop is the point of the page.
 - **Mockups use only approved content.** Navigation labels, page structure and every line of copy come from the live site or from `voice` in `brand.json`. A figure, status or location that is not published is a placeholder, marked as one. `scripts/claims_check.py` reads the mockups whole, including menus and hidden panels.
 

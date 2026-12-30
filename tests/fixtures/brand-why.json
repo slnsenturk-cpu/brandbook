@@ -1,0 +1,9 @@
+{
+  "name": "Example",
+  "rules": [
+    {"id": "a", "rule": "Headlines are never set in capitals.", "page": "2", "source": "principle", "evidence": "Word shape in reading, a published study", "why": "Capitals are read letter by letter."},
+    {"id": "b", "rule": "The logo is never smaller than 24 px.", "page": "3", "source": "measured", "evidence": "check/logo.md", "why": "Below this size the letters close up."},
+    {"id": "c", "rule": "Nothing goes past its end.", "source": "standard", "why": "It reads as play."},
+    {"id": "d", "rule": "One headline on a page.", "source": "decided", "by": "Brand owner", "date": "2026-01-10"}
+  ]
+}

@@ -2,7 +2,7 @@
 
 The reference standard for both modes: in Build, the book is made to meet it; in Audit, the delivered book is compared against it. Each standard names the failure it prevents, so it can be adapted to a brand without losing its point.
 
-Contents: 1 Logo sizes · 2 Header standard · 3 Composition rules · 4 Wrong-use template · 5 Tables · 6 Contrast · 7 Motion tokens and rules · 8 Separators · 9 Claims · 10 Stock and generated imagery · 11 Spelling and punctuation · 12 Where a rule comes from · 13 Charts · 14 Icons · 15 Slides and exported decks
+Contents: 1 Logo sizes · 2 Header standard · 3 Composition rules · 4 Wrong-use template · 5 Tables · 6 Contrast · 7 Motion tokens and rules · 8 Separators · 9 Claims · 10 Stock and generated imagery · 11 Language, spelling and punctuation · 12 Where a rule comes from · 13 Charts · 14 Icons · 15 Slides and exported decks · 16 When to use what · 17 Templates people fill in · 18 Other companies' logos and permissions
 
 ---
 
@@ -40,6 +40,8 @@ Apply to every page of the book, and check them with `scripts/layout_check.py`.
 7. **A ground effect (glow, gradient) never ends on a hard edge.** It sits inside a framed figure or fades out before the edge.
 8. **A page that says "live" plays without a hidden gesture:** on its own, in a loop, with a visible Replay control. A page that only shows stills is not titled as motion.
 
+9. **No text is printed on other text.** `layout_check.py` compares every line on a page with every other one. It happens when a rule or a caption grows after the page was laid out, so run the check again after every change of text.
+
 **Failure they prevent:** pages that are individually "fine" but read as cramped in one place and empty in another; badges whose target the reader has to guess; interfaces cropped so that the reader cannot see what is being specified; "live" pages that look static.
 
 ## 4. Wrong-use template
@@ -72,7 +74,7 @@ One template for every wrong-use page in the book:
 
 ## 7. Motion tokens and rules
 
-Name a small set of tokens and use nothing else. A workable starting set:
+Name a small set of tokens and use nothing else. The values follow the brand's character: `build/motion.md` turns the brand's own words into two or three sets, shown moving, and the person picks one. When there is no strategy and no answer, this set is the fallback. It is a proposal like any other default here (section 12): 150 and 300 ms and the curve are Material 3 tokens, 460 and 2400 ms are this skill's own.
 
 | Token | Value | For |
 |---|---|---|
@@ -82,7 +84,17 @@ Name a small set of tokens and use nothing else. A workable starting set:
 | `--live` | 2400 ms | one repeating pulse for a live status |
 | `--settle` | cubic-bezier(.2, 0, 0, 1) | the default easing: starts at once, settles slowly |
 
-Rules worth stating: motion confirms an action or shows a change of state, never decorates; nothing moves on its own except a live status; with `prefers-reduced-motion` everything changes at once; no motion above `--slow` in the interface.
+Duration and curve are checked together: `system_check.py` reads both on every element, `motion_curve.py check` compares the tokens with the character on record.
+
+Rules worth stating, each a proposal until the person agrees (`build/motion.md`, sections 5 and 6, has the reasons):
+
+- motion confirms an action or shows a change of state, never decorates; what a person sees all day moves least;
+- one movement at a time in one area, and nothing around it changes place;
+- nothing moves on its own except a live status; what does so for more than five seconds beside other content can be paused, stopped or hidden (a standard: WCAG 2.2, 2.2.2);
+- with `prefers-reduced-motion` nothing travels, grows, turns or blurs; color and opacity still change. `motion_read.py page <page> --reduced` checks it;
+- the focus ring appears at once; no motion above `--slow` in the interface.
+
+**Failure it prevents:** a tool that is pleasant in the demo and slow on the tenth use of the day; a page that makes a reader with a balance disorder ill; a page that answers that reader by switching off every sign that something happened.
 
 ## 8. Separators
 
@@ -95,6 +107,7 @@ Rules worth stating: motion confirms an action or shows a change of state, never
 - Record every published claim word for word in `voice.publishedClaims`, with the page and the date read.
 - A figure that has a boundary (what it measures, where, under which conditions) is never shown without its boundary sentence. If a surface cannot hold the sentence, it cannot hold the figure.
 - Banned wording goes in `voice.words.never`; `scripts/banned_words.py` enforces it and allows only quoted passages (the never list itself, wrong-use captions, conflict entries). Approved wording always wins: a never-word that is part of an approved or published line (for example "zero water" inside "Zero water waste") is not flagged in that line.
+- **The check knows what it did not read.** `claims_check.py` reads elements marked `data-copy` and embedded pages. In example copy every percentage, multiple, amount with a scale word, year, certification and counted thing is a claim, in any language. Words of the brand's trade that make a bare number a claim in a mockup go in `voice.claimNouns`, status words of the book's language in `voice.statusWords`. A book with nothing marked exits 2: not checked, which is not a pass.
 - A status (a site "active", a product "available", a date "live") is a claim like a figure. Status labels, pulsing live dots and mockup panels follow the same rule: published today, or marked as a placeholder. `scripts/claims_check.py` checks them.
 - Every value the book states about the logo (gap, clear space, mark size, minimums) is measured from the files with `scripts/logo_inspect.py --measure`, and files of one form drawn differently on dark and light ground are a finding for the logo designer, listed in chapter 14.
 
@@ -114,7 +127,17 @@ Generated motion starts only from the brand's own product render or photo, shows
 
 **Generated images inside the book** are allowed for three uses only, each labeled on the page: image-world examples (`GENERATED · EXAMPLE`, standing in until real photography exists), wrong-use examples of the banned imagery (`GENERATED · WRONG USE`), and mockup scenes with the real logo placed on them (`MOCKUP · GENERATED SCENE`). A generated image never shows the logo, lettering, the organization's own product, site or people, or a real person. The logo is always placed from the source files with `scripts/place_logo.py`. Workflow and prompts: `build/imagery.md`. Examples not generated come from openly licensed sources (CC0 or public domain) with their source recorded.
 
-## 11. Spelling and punctuation
+## 11. Language, spelling and punctuation
+
+The book is read by people who were not in the room. Its language is checked like its colors.
+
+- **Written in the book's language, not translated into it.** Draft each page directly in that language. A sentence built on the pattern of another one is grammatical and still sounds foreign, and a reader who stumbles over the sentence doubts the rule.
+- **A rule is a whole sentence that says who does what.** "The logo keeps its distance: one mark height on every side." Not "Clear space: 1x", and not a string of nouns. Captions, labels and table cells may be short; running text is not made of fragments.
+- **Plain word order, one thought per sentence.** No slogan in place of an instruction, no row of three-word sentences, no sentence that is only there for its sound.
+- **The words the team uses.** A technical term stays in the form people say at work, whichever language it comes from; a translation nobody says is harder than the original. One thing has one name in the whole book: record the pairs in `voice.terms` (`say`, `not`).
+- **Nothing from the workshop.** No "option B", no "the old rule", no "as decided last week". The book states what holds now.
+- **Read aloud by somebody who speaks it.** `python scripts/book_text.py sheet guidelines.html --out check/text.md` puts every sentence on a line of its own, without the layout, and names the ones worth reading twice. That is a list to read, not a pass. When no native speaker has read it, say so in the delivery message.
+- **Failure it prevents:** a book that is right in every value and that its own team finds tiring, unclear or foreign, and therefore does not open.
 
 - One spelling convention for the whole book (for example American English), stated in the Voice chapter.
 - No em dashes in the book's copy unless the brand's voice uses them; prefer a period, a colon or a comma.
@@ -122,20 +145,26 @@ Generated motion starts only from the brand's own product render or photo, shows
 
 ## 12. Where a rule comes from
 
-Every restriction the book prints is recorded in `brand.json` under `rules`, with one of four sources:
+Every restriction the book prints is recorded in `brand.json` under `rules`, with one of six sources. Look for one in the order of the table: a published standard first, a decision last.
 
 | Source | Meaning | Needs |
 |---|---|---|
-| `decided` | The person who owns the brand said so | who, and the date |
+| `standard` | A published standard, an official guideline or a law asks for it (WCAG, ISO, Material, a data law) | the standard with its clause |
+| `principle` | An established design principle or a published study supports it (proximity, visibility of system status) | the principle and who named it, or the study |
 | `measured` | A check or a measurement forces it (two colors that cannot be told apart, a size under the minimum) | the report or file |
 | `source` | A document the brand supplied states it (the strategy, the logo designer's sheet) | the document and page |
+| `decided` | The person who owns the brand said so | who, and the date |
 | `proposed` | This skill's default, or your own suggestion | nothing; it is not a rule yet |
 
 - A `proposed` entry is printed only inside an element marked `data-proposed`, under a visible PROPOSAL label, or not at all. It never appears as a wrong-use tile.
-- Every wrong-use tile carries `data-rule="<id>"` pointing at a `decided`, `measured` or `source` entry.
+- Every wrong-use tile carries `data-rule="<id>"` pointing at an entry that is not `proposed`.
+- **Every rule has a reason, printed directly under it** (`why` in the record, `class="why"` on the page): one sentence on what breaks when the rule is not followed. Label it by what it is: Standard, Research or Reason. Not on a page of its own at the end of the chapter, where nobody looks while applying the rule. "Because it looks better" is not a reason; "at this size the counter of the e closes" is.
+- **Taste is called taste.** A decision with no standard behind it is recorded as `decided` and says so. Its reason is what the brand wants to be, not an invented principle.
+- **A study is cited for what it found as a whole.** When only one of its examples supports the rule and its general result points the other way, it does not support the rule: record the rule as a decision.
+- **The numbers in this file are held to the same test.** Those that name a published source are standards. The others (the 80 px leader, one third of a zone, eight lines, word limits, card counts) are this skill's defaults: `proposed` until the person agrees.
 - The tables of defaults in `build/chapters.md` (which chart for which job, where the logo sits on a slide, how many series) are starting proposals. Show them, let the person strike or change rows, and record what is left.
-- `scripts/rules_check.py brand.json guidelines.html` checks all of this.
-- **Failure it prevents:** a book that forbids something its owner wants (a donut chart, a legend, a logo at the top of a slide). The owner overrules the page, and from then on every other rule in the book is read as an opinion.
+- `scripts/rules_check.py brand.json guidelines.html --why` checks all of this; `--why` also fails a rule without a reason, and a reason that is recorded but not printed under its rule.
+- **Failure it prevents:** a rule nobody can defend when it is questioned, and a book that forbids something its owner wants (a donut chart, a legend, a logo at the top of a slide). The owner overrules the page, and from then on every other rule in the book is read as an opinion.
 
 ## 13. Charts
 
@@ -171,3 +200,51 @@ An icon set is a family when a few numbers draw every icon. The book states thos
 - **Export is checked, not assumed.** After exporting to PowerPoint run `scripts/deck_compare.py deck.pptx --canvas <images of the approved slides> --texts <paragraphs> --min-pt <floor>`. It fails on missing text, on slides that are one picture, on slides that differ from the design, and on text under the floor outside the slides exempt by decision. Report which fonts the file needs and whether they are installed, and say that the comparison render is LibreOffice's unless the file was opened in PowerPoint.
 - Things PowerPoint does differently and the book should say: it cannot switch on tabular figures, so columns of figures are right-aligned, not left-aligned to a tab; a slide number is a field (4, not 04); text with letter spacing and transparency can be clipped by other renderers, so near-opaque text is written opaque.
 - **Failure it prevents:** a deck whose text was sized on a web canvas and reads as footnotes in the room; an export nobody compared, with a wrapped header or a clipped label on slide 16.
+
+## 16. When to use what
+
+A system with six card types, three grounds and ten templates raises one question every day: which one? A book that shows each part at its best and stops there leaves it to taste.
+
+- Every part people choose between (a card, a chart form, a ground, an icon size, a photo treatment, a template) states three things beside its picture: **what it is for, what it is not for, and what to take instead.** Record them in `parts` in `brand.json`; `brand_skill.py` carries them into the brand's skill.
+- "Not for" names a real case somebody will bring: "Not for a single new book. Take the book of the week." A sentence such as "not for unsuitable content" says nothing.
+- Every "not for" that limits people is a rule like any other: it has a source and a reason (section 12).
+- **Failure it prevents:** the most beautiful part is used for everything. The highlight card carries every sentence, the award template announces a holiday, and after a month nothing stands out.
+
+## 17. Templates people fill in
+
+A fault in a template is a fault in every piece made with it, and the people who fill it in never read the book.
+
+- **Start from the occasions, not from formats.** Ask what the organization announces in a normal year and how often: a new customer, a product change, a report, an award, an event, an open position, an article, a person, a public holiday, a planned interruption. List the occasions with the person, then draw.
+- **The occasion that comes most often gets two templates or more.** One mould for thirty posts a year reads as one post. Two occasions never share a mould with only the words changed.
+- **The picture says what happened.** Cover the words: does the picture still belong to this occasion? If it would fit any other post, it is decoration.
+- **Every template is a file at its real size,** with its fields marked, the longest real text each field takes, what the person has to have before starting (a photo, a logo, a permission), and what it is not for.
+- **Sizes are read where the piece is seen.** A post 1080 px wide is seen about 390 px wide on a phone, so 32 px on the canvas reaches the eye as 11.6 px. State the floor in those terms.
+- `python scripts/template_check.py templates/ --brand brand.json --sheet check/templates.png` checks size, reading floor, edge distance, the logo, the colors and the longest text, and draws all templates on one picture. Look at that picture for two things no script sees: do they belong to one brand, and is any of them the same idea twice?
+- Sample content is marked as sample. A template never carries an invented customer, quote or figure as if it were real.
+- **Failure it prevents:** a set that looked good with the designer's three words and breaks with a real job title; a feed of one repeated post.
+
+## 18. Other companies' logos and permissions
+
+The brand shows other logos (customers, partners, sponsors), and others show the brand's. Both sides need rules, and both need permission.
+
+**Showing another company's logo**
+
+- The file comes from that company: its brand page, or a person there. Not from a search, not redrawn, not recolored. A one-color version is used only when the company offers one.
+- In a row, logos are matched by the area they cover, not by their height: a height of `k / √(width ÷ height)` with one `k` for the whole row is the start, then each is adjusted by eye. Equal heights make wide logos shout and square ones vanish.
+- The order is stated and says nothing by accident: by alphabet, by date, or by a rule the partners know.
+- Beside the brand's own logo, the two are kept apart by at least the larger of the two clear spaces. Whose announcement it is decides which one leads.
+- Each one is recorded in `application.partnerLogos` with the file's source, the permission and its end. "They are a customer" is not a permission.
+
+**Letting others show the brand's logo**
+
+- One page that can be sent on its own: which file on which ground, the minimum size, the clear space, how the brand's name is written in a sentence, what may not be said (for example "official partner of"), and where to send a draft.
+- For a sponsored event: the form for the event's own colors, the size on a backdrop seen from the back of the room, and who approves before it is printed.
+
+**What is asked before a piece goes out**
+
+- A table with one row per kind of piece: who approves it inside (a role), whose permission it needs outside (the customer who is named, the person in the photo, the photographer), and where that is kept. Record it in `application.permissions`.
+- A photo of a person needs that person's written consent for this use. A quote is shown to the person who said it, in the form it will be printed.
+- An agreement that ends takes its logos and quotes down with it: somebody owns that list.
+- This is practice, not legal advice. The organization's own lawyers decide what consent has to say in its country; name the open questions in chapter 14.
+
+**Failure it prevents:** a logo wall with a customer who left last year; a portrait used in an advertisement its owner agreed to for the team page.

@@ -4,7 +4,7 @@ Two parts: the direction options the person picks from before any chapter is wri
 
 ## Direction options
 
-After the logo is measured (intake) and before any chapter is written, the person picks a direction for iconography, illustration and photography from one options board. Each direction becomes the rules of its chapter (07, 10, 11); the ones not picked are kept on that chapter's Considered directions page.
+After the logo is measured (intake) and before any chapter is written, the person picks a direction from an options board, in two sittings: **visual language and typography first**, because everything else has to fit them, then iconography, illustration and photography. Each direction becomes the rules of its chapter (05, 04, 07, 10, 11); the ones not picked are kept on that chapter's Considered directions page. Leave out what the brand has already decided: a brand with a typeface gets no typography row.
 
 ### What every option carries
 
@@ -12,6 +12,24 @@ After the logo is measured (intake) and before any chapter is written, the perso
 - A short reason, one or two sentences, tied to something measured or stated: the logo's stroke weight, corner radius, width or palette as `scripts/logo_inspect.py --measure` reports them (`mark_stroke_over_mark`, `letter_stroke_over_letters`, `w_h`, colors), corners read from the SVG (the radius at bar ends and joins), or the audience the strategy names. "Feels modern" is not a reason.
 - What it gives up, in the same reason when it matters. The person picks better when the cost is on the card.
 - The best fit marked `"recommended": true`, so an unattended run has a pick and an attended one has a recommendation.
+
+### Visual language
+
+The one idea that makes a piece recognizable with the logo covered. It is the most argued decision in a book, and the one most often made by looking at a single beautiful picture.
+
+- **Start from what the organization does or knows,** not from a mood: its own data, its material, its process, a detail of the logo. Write what each option stands for in one sentence. An idea that needs a paragraph will not be understood on a poster.
+- **Show every option at work on the same two to four surfaces** (for example a post, a poster, a card), with the same words. A single hero picture shows what the idea looks like once; the same surfaces show whether it lasts. The script warns when the surfaces differ.
+- **The options are different ideas,** not one idea in three colors.
+- Say what each costs: who can draw it, what it needs each time (a figure, a photo), where it fails (very small, one color, print), and who else uses it. Search before you call something distinctive, and say where you looked.
+- When the person brings references, name what they share before drawing, and draw the idea one step further. Never rebuild a reference.
+- Record what is turned down with the reason in the person's words. The next round is drawn against that list.
+
+### Typography
+
+- The same headline, paragraph and figures in every option, in the brand's own words and at the same sizes, so the person compares faces and not sentences.
+- `letters` holds the characters of every language the brand writes in. With `--png` the script names a font that did not load and the letters a face lacks, on the board as well.
+- The license of each family is on the card. A face that may not be used on a website or passed to an agency is no option, however good it looks.
+- State what each choice costs: one family or two, weights available, how it behaves in long text, at 12 px and on a poster.
 
 ### Iconography
 
@@ -39,13 +57,14 @@ python scripts/direction_board.py icons --out options/icons --sets lucide phosph
 
 ### The board and the pick
 
-Write `options/directions.json` (brand colors, the measured traits, the palette and the three areas with their options), then:
+Write `options/directions.json` (brand colors, the measured traits, the palette and the areas of this sitting with their options), then:
 
 ```bash
 python scripts/direction_board.py render options/directions.json --out options/board.html --png options/board.png
 ```
 
-- Send the board image and ask for the three picks in one message, in the same one-round style as the intake: one question per area, the options by letter, the recommended one first. The person can also combine or reject; record what they say.
+- Write the board in the person's language: `"lang"` and `"labels"` in `directions.json` translate its own words.
+- Send the board image and ask for the picks in one message, in the same one-round style as the intake: one question per area, the options by letter, the recommended one first. The person can also combine or reject; record what they say.
 - When no one answers, set `"unattended": true`, which lists each recommended pick and its reason at the top of the board, and go on with those picks. Put them in the Assumptions list as well.
 - Record each area in `brand.json` under `directions`: the options with their reasons, the pick, who picked it (`person` or `assumed`) and the date.
 

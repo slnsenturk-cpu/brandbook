@@ -1,0 +1,20 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Example text on text</title>
+<style>
+body{margin:0;font:16px/20px sans-serif}
+section{width:800px;height:300px;position:relative;overflow:hidden}
+.a,.b{position:absolute;left:40px;margin:0}
+.a{top:40px}.b{top:48px}
+.solid{background:#fff}.faint{opacity:.1}
+h2{font:700 40px/36px sans-serif;margin:0;position:absolute;top:120px;left:40px;width:300px}
+</style></head>
+<body>
+<!-- Page 1: a caption runs into the table head under it. The only fault in this file.
+     Page 2: the upper text stands on a solid ground, so the lower one is not seen there.
+     Page 3: a faint copy, the same words printed twice (a glow), and a tight headline on two lines.
+     Page 4: a wrong-use tile that shows the fault on purpose, and an overlap marked as wanted. -->
+<section data-page="1"><p class="a">A caption under a picture</p><p class="b">The first column of a table</p></section>
+<section data-page="2"><p class="a">Lower text</p><p class="b solid">Upper text on a card</p></section>
+<section data-page="3"><p class="a">Readable text</p><p class="b faint">Faint text behind it</p><h2>A headline on two tight lines</h2><p class="a" style="top:240px">Glow</p><p class="a" style="top:241px">Glow</p></section>
+<section data-page="4"><div class="tile wrong"><p class="a">Wrong use</p><p class="b">shown on purpose</p></div><div data-overlap-ok><p class="a" style="top:200px">A stamp</p><p class="b" style="top:206px">over its text</p></div></section>
+</body></html>

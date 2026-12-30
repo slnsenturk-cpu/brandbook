@@ -1,0 +1,20 @@
+{
+  "brand": {"name": "Örnek İş", "decisionOwners": [{"area": "logo", "role": "Example owner"}]},
+  "color": {"palette": [{"name": "Ink", "hex": "#111111", "role": "text"}, {"name": "Blue", "hex": "#1F6FEB", "role": "brand"}]},
+  "type": {"faces": [{"name": "Example Sans", "role": "text", "license": "SIL OFL 1.1"}]},
+  "motion": {"character": {"id": "calm", "by": "Brand owner", "date": "2026-01-10"},
+             "tokens": {"--fast": "150ms", "--base": "400ms", "--settle": "cubic-bezier(.2, 0, 0, 1)"}},
+  "voice": {"words": {"never": [{"word": "revolutionary", "why": "says nothing"}]}},
+  "parts": [{"name": "Highlight card", "useFor": "the one sentence people should keep", "notFor": [{"case": "a holiday", "instead": "The greeting card"}]}],
+  "application": {"partnerLogos": [{"name": "Example partner", "permission": "written", "proof": "folder-of-letters/partner.pdf"}]},
+  "openItems": ["A working note nobody outside should read"],
+  "skill": {"templates": [{"job": "A social post", "file": "record-clean.html", "surface": "social"}]},
+  "rules": [
+    {"id": "logo.min", "rule": "The logo is never smaller than 24 px.", "page": "3", "source": "measured", "evidence": "check/logo.md",
+     "why": "Below this size the letters close up."},
+    {"id": "text.contrast", "rule": "Body text has a contrast of at least 4.5:1.", "source": "standard", "evidence": "WCAG 2.2, 1.4.3",
+     "why": "People with low vision cannot read less.", "surfaces": ["web", "social"]},
+    {"id": "post.one", "rule": "A post has one headline.", "source": "decided", "by": "Brand owner", "date": "2026-01-10", "surfaces": ["social"]},
+    {"id": "post.photo", "rule": "A post never shows a photo.", "source": "proposed", "surfaces": ["social"]}
+  ]
+}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Direction options board for iconography, illustration and photography.
+"""Direction options board: visual language, typography, iconography, illustration and photography.
 
 Two steps:
 
@@ -15,13 +15,21 @@ icons    downloads the same icons from each openly licensed set (pinned to the
          The downloaded files are kept as published; recoloring and stroke
          width are applied on the board.
 render   draws one board from directions.json (see references/build/imagery.md,
-         Direction options): one row each for iconography, illustration and
-         photography, two or three options per row, each with its reason.
+         Direction options): one row for each area it holds, in the order they
+         depend on each other (visual language, typography, iconography,
+         illustration, photography), two or three options per row, each with
+         its reason. Give two or three rows at a time, not all five.
          Mark the best fit in each row with "recommended": true. With
          "unattended": true the board lists those picks and their reasons
          at the top, for a run nobody answers.
          Icons are drawn in the brand colors; the stroke of each set is
          measured on the rendered icons as a share of the icon box.
+
+         A visual language is shown at work: the same idea on the same two to
+         four surfaces for every option. A typeface is shown on the brand's own
+         words; with --png the script says when a font did not load and which
+         letters of the brand's language it lacks.
+         "labels" translates the board's own words, e.g. {"Option": "Seçenek"}.
 
 Needs network for icons, and Playwright for --png.
 """
@@ -137,6 +145,15 @@ dt{color:var(--muted)}
 .grade{display:flex;height:28px;border-radius:6px;overflow:hidden}
 .grade span{flex:1}
 .label{font-size:11px;font-weight:600;letter-spacing:.08em;font-family:ui-monospace,Menlo,monospace;color:var(--muted)}
+.main{border-radius:8px;overflow:hidden;background:var(--ground);border:1px solid var(--line)}
+.main svg,.main img{width:100%;height:auto;display:block}
+.applied{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:12px;align-items:end}
+.applied figure{margin:0}.applied svg,.applied img{width:100%;height:auto;display:block;border:1px solid var(--line)}
+.applied figcaption{font-size:12px;color:var(--muted);margin-top:6px}
+.type{background:var(--ground);border-radius:8px;padding:24px;overflow:hidden;overflow-wrap:break-word}
+.type .hd{line-height:1.1;margin-bottom:16px;text-wrap:balance}.type .bd{font-size:17px;line-height:1.5;margin-bottom:16px}
+.type .fg{font-size:28px;line-height:1.2;font-variant-numeric:tabular-nums;margin-bottom:12px}.type .abc{font-size:15px;color:var(--muted)}
+.lack{font-size:13px;font-weight:600;color:#B3261E}
 .picks{margin-top:32px;padding:20px 24px;border-left:4px solid var(--primary);background:var(--card);border-radius:0 12px 12px 0}
 .picks ul{margin-top:10px;padding-left:20px;display:grid;gap:6px;font-size:15px}
 footer{padding-top:24px;color:var(--muted);font-size:13px}
@@ -154,6 +171,8 @@ def cmd_render(a):
     rel = lambda p: os.path.relpath(os.path.join(base, p), out_dir)
     b = d['brand']
     c = b['colors']
+    words = d.get('labels') or {}
+    t_ = lambda x: words.get(x, x)  # the board speaks the language of the person who picks
     var = {'ground': c.get('ground', '#FFFFFF'), 'ink': c.get('ink', '#111111'), 'primary': c['primary'],
            'on-primary': c.get('onPrimary', '#FFFFFF'), 'muted': c.get('muted', '#5C5C5C'),
            'line': c.get('line', '#D9D9D9'), 'card': c.get('card', '#FFFFFF'),
@@ -165,11 +184,48 @@ def cmd_render(a):
 
     def card(o, inner, meta=''):
         rec = ' rec' if o.get('recommended') else ''
-        tag = '<span class="tag">Fits best</span>' if o.get('recommended') else ''
-        return (f'<div class="card{rec}">{tag}<div class="id">Option {esc(o["id"])}</div><h3>{esc(o["title"])}</h3>'
+        tag = f'<span class="tag">{esc(t_("Fits best"))}</span>' if o.get('recommended') else ''
+        return (f'<div class="card{rec}">{tag}<div class="id">{esc(t_("Option"))} {esc(o["id"])}</div><h3>{esc(o["title"])}</h3>'
                 f'{inner}<p class="reason">{esc(o["reason"])}</p>' + (f'<div class="meta">{meta}</div>' if meta else '') + '</div>')
 
-    rows = []
+    def art(path):
+        p = os.path.join(base, path)
+        return open(p, encoding='utf-8').read() if p.endswith('.svg') else f'<img src="{esc(rel(path))}" alt="">'
+
+    rows, faces = [], []
+    la = d.get('language')
+    if la:
+        used = [tuple(x['name'] for x in o.get('applied') or []) for o in la['options']]
+        if len(set(used)) > 1:
+            print('! the visual language options are shown on different surfaces: ' + '; '.join(', '.join(u) or 'none' for u in used) + '. Use the same ones, or the person compares surfaces and not ideas')
+        cards = []
+        for o in la['options']:
+            shown = ''.join(f'<figure>{art(x["file"])}<figcaption>{esc(x["name"])}</figcaption></figure>' for x in o.get('applied') or [])
+            inner = (f'<div class="main">{art(o["sample"])}</div>' if o.get('sample') else '') + (f'<div class="applied">{shown}</div>' if shown else '')
+            inner += f'<p class="reason"><b>{esc(t_("What it stands for"))}:</b> {esc(o["meaning"])}</p>' if o.get('meaning') else ''
+            cards.append(card(o, inner, esc(o.get('meta', ''))))
+        rows.append((t_('Visual language'), la.get('question', t_('One idea per option, on the same surfaces.')), cards))
+    ty = d.get('typography')
+    if ty:
+        smp = {'headline': 'A headline of two lines, in the words the brand uses', 'body': 'Running text at reading size. Read it, do not only look at it.', 'figures': '0123456789', **(ty.get('sample') or {})}
+        cards = []
+        for o in ty['options']:
+            fam = {}
+            for part in ('display', 'text'):
+                x = o.get(part) or o.get('display') or {}
+                fam[part] = f'"{x.get("family", "")}", {x.get("fallback", "sans-serif")}'
+                if x.get('file'):
+                    faces.append(f'@font-face{{font-family:"{x["family"]}";src:url("{rel(x["file"])}");font-weight:{x.get("range", "100 900")}}}')
+            dp = o.get('display') or {}
+            tx = o.get('text') or {'family': dp.get('family', '')}  # one family for both: running text still at its own weight
+            inner = (f'<div class="type" data-type="{esc(o["id"])}" data-families="{esc(json.dumps(sorted({dp.get("family", ""), tx.get("family", "")})))}">'
+                     f'<p class="hd" style=\'font-family:{fam["display"]};font-weight:{dp.get("weight", 600)};font-size:{dp.get("size", 40)}px;letter-spacing:{dp.get("tracking", "normal")}\'>{esc(smp["headline"])}</p>'
+                     f'<p class="bd" style=\'font-family:{fam["text"]};font-weight:{tx.get("weight", 400)}\'>{esc(smp["body"])}</p>'
+                     f'<p class="fg" style=\'font-family:{fam["display"]};font-weight:{dp.get("weight", 600)}\'>{esc(smp["figures"])}</p>'
+                     f'<p class="abc" style=\'font-family:{fam["text"]}\'>{esc(ty.get("letters", ""))}</p></div><p class="lack" data-lack hidden></p>')
+            meta = ' · '.join(esc(x) for x in dict.fromkeys([dp.get('family', ''), tx.get('family', '')]) if x) + (f' · {esc(t_("license"))} {esc(o["license"])}' if o.get('license') else f' · {esc(t_("license not recorded"))}')
+            cards.append(card(o, inner, meta))
+        rows.append((t_('Typography'), ty.get('question', t_('The same words in each face, at the same sizes.')), cards))
     ic = d.get('iconography')
     if ic:
         icon_dir = os.path.join(base, ic['icons'])
@@ -191,7 +247,7 @@ def cmd_render(a):
             meta = (f'{esc(m["package"])}@{esc(m["version"])}{esc(variant)} · license {esc(m["license"])}'
                     f' · <span data-measure="{key}">stroke</span>')
             cards.append(f'<div data-set="{key}">' + card(o, inner, meta) + '</div>')
-        rows.append(('Iconography', ic.get('question', 'The same ten icons from each set, in the brand colors.'), cards))
+        rows.append((t_('Iconography'), ic.get('question', t_('The same ten icons from each set, in the brand colors.')), cards))
     il = d.get('illustration')
     if il:
         cards = []
@@ -203,7 +259,7 @@ def cmd_render(a):
             else:
                 inner = f'<div class="sample"><div class="none">{esc(o.get("instead", "No illustration."))}</div></div>'
             cards.append(card(o, inner, esc(o.get('meta', ''))))
-        rows.append(('Illustration', il.get('question', 'Small samples drawn from the logo geometry and palette.'), cards))
+        rows.append((t_('Illustration'), il.get('question', t_('Small samples drawn from the logo geometry and palette.')), cards))
     ph = d.get('photography')
     if ph:
         cards = []
@@ -213,26 +269,27 @@ def cmd_render(a):
                 img = (f'<div class="sample"><img src="{esc(rel(o["image"]))}"></div>'
                        f'<div class="label">{esc(o.get("imageLabel", "GENERATED · EXAMPLE"))}</div>')
             grade = ''.join(f'<span style="background:{g}"></span>' for g in o.get('gradeSwatches', []))
-            inner = (img + '<dl>' + ''.join(f'<dt>{k}</dt><dd>{esc(o.get(f))}</dd>' for k, f in
+            inner = (img + '<dl>' + ''.join(f'<dt>{esc(t_(k))}</dt><dd>{esc(o.get(f))}</dd>' for k, f in
                      (('Light', 'light'), ('Framing', 'framing'), ('Subject', 'subject'), ('Color grade', 'grade'))) +
                      '</dl>' + (f'<div class="grade">{grade}</div>' if grade else ''))
             cards.append(card(o, inner))
-        rows.append(('Photography', ph.get('question', 'Each direction as light, framing, subject and color grade.'), cards))
+        rows.append((t_('Photography'), ph.get('question', t_('Each direction as light, framing, subject and color grade.')), cards))
 
     logo = f'<img src="{esc(rel(b["logo"]))}" alt="">' if b.get('logo') else ''
     picks = ''
     if d.get('unattended'):
         items = []
-        for t, key in (('Iconography', 'iconography'), ('Illustration', 'illustration'), ('Photography', 'photography')):
+        for t, key in ((t_('Visual language'), 'language'), (t_('Typography'), 'typography'), (t_('Iconography'), 'iconography'),
+                       (t_('Illustration'), 'illustration'), (t_('Photography'), 'photography')):
             for o in (d.get(key) or {}).get('options', []):
                 if o.get('recommended'):
-                    items.append(f'<li><b>{t}: option {esc(o["id"])}, {esc(o["title"])}.</b> {esc(o["reason"])}</li>')
-        picks = ('<div class="picks"><div class="id">Picked without an answer, the person can change any of these</div>'
+                    items.append(f'<li><b>{esc(t)}: {esc(t_("Option"))} {esc(o["id"])}, {esc(o["title"])}.</b> {esc(o["reason"])}</li>')
+        picks = ('<div class="picks"><div class="id">' + esc(t_('Picked without an answer, the person can change any of these')) + '</div>'
                  f'<ul>{"".join(items)}</ul></div>')
     body = ''.join(f'<section><div><h2>{t}</h2><p class="q">{esc(q)}</p></div><div class="opts">{"".join(cs)}</div></section>'
                    for t, q, cs in rows)
-    doc = (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>{esc(b["name"])} · Direction options</title>'
-           f'<style>{root}{CSS}</style></head><body><header><div>{logo}<h1>Direction options</h1>'
+    doc = (f'<!DOCTYPE html><html lang="{esc(d.get("lang", "en"))}"><head><meta charset="utf-8"><title>{esc(b["name"])} · {esc(t_("Direction options"))}</title>'
+           f'<style>{"".join(faces)}{root}{CSS}</style></head><body><header><div>{logo}<h1>{esc(t_("Direction options"))}</h1>'
            f'<p>{esc(d.get("intro", "Pick one option in each row. Each reason points to a measured trait of the logo or to the stated audience."))}</p></div>'
            f'<div class="traits">{traits}</div></header>{picks}{body}<footer>{esc(d.get("footer", ""))}</footer>'
            f'<script>{MEASURE_JS}</script></body></html>')
@@ -246,12 +303,37 @@ def cmd_render(a):
             pg.goto('file://' + os.path.abspath(a.out))
             pg.wait_for_function('window.__measured === true', timeout=30000)
             measured = pg.evaluate('window.__strokes')
+            types = pg.evaluate(TYPE_JS, ty.get('letters', '') if ty else '')
+            for o in types:
+                if o['missing']:
+                    print(f'! option {o["id"]}: {", ".join(o["missing"])} did not load, the board shows another face. Give the font file, or install it')
+                if o['lack']:
+                    print(f'! option {o["id"]}: no glyph for {" ".join(o["lack"])}')
             pg.screenshot(path=a.png, full_page=True)
             br.close()
         print('wrote', a.png)
         for k, v in measured.items():
             print(f'  {k}: stroke {v}% of the icon box')
 
+
+# A family that is there gives one width whatever stands behind it; one that is missing takes the width of its
+# fallback. The same test for each letter finds the ones a face lacks.
+TYPE_JS = r"""
+async letters => {
+  await document.fonts.ready;
+  const cx = document.createElement('canvas').getContext('2d');
+  const wide = (fam, back, t) => { cx.font = `400 60px "${fam}", ${back}`; return cx.measureText(t).width; };
+  const has = (fam, t) => Math.abs(wide(fam, 'monospace', t) - wide(fam, 'serif', t)) < .01;
+  return [...document.querySelectorAll('[data-type]')].map(el => {
+    const fams = JSON.parse(el.dataset.families).filter(Boolean);
+    const missing = fams.filter(f => !has(f, 'Handgloves 0123'));
+    const lack = [...new Set(fams.filter(f => !missing.includes(f)).flatMap(f => [...letters].filter(c => c.trim() && !has(f, c))))];
+    const note = el.parentElement.querySelector('[data-lack]');
+    if (lack.length || missing.length) { note.hidden = false; note.textContent = missing.length ? '\u00d7 ' + missing.join(', ') : '\u00d7 ' + lack.join(' '); }
+    return {id: el.dataset.type, missing, lack};
+  });
+}
+"""
 
 # Stroke of each set, measured on the rendered icons: 2 x ink area / ink boundary,
 # as a share of the icon box, median over the set's icons.

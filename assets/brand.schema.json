@@ -43,6 +43,10 @@
         "spelling": {
           "type": "string",
           "description": "e.g. American English"
+        },
+        "language": {
+          "type": "string",
+          "description": "the language the book is written in, e.g. tr; brand.spelling names its convention"
         }
       }
     },
@@ -264,6 +268,17 @@
               }
             }
           }
+        },
+        "modes": {
+          "type": "object",
+          "description": "what each role is in each mode, as a hex or the name of a palette color; read by tokens_export.py. A role has a value in both modes",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "ground, surface, raised, subtle, text, muted, line, lineStrong, primary, onPrimary, accent, onAccent, focus, danger, onDanger, success, warning"
+          }
         }
       }
     },
@@ -383,6 +398,46 @@
         }
       }
     },
+    "skill": {
+      "type": "object",
+      "description": "the brand's own skill, built from this record by scripts/brand_skill.py",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "kebab-case, e.g. example-brand"
+        },
+        "description": {
+          "type": "string",
+          "description": "when an agent should use it: the jobs and the words people use for them, up to 1024 characters"
+        },
+        "templates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "job": {
+                "type": "string",
+                "description": "what the person asks for, e.g. a social post"
+              },
+              "file": {
+                "type": "string"
+              },
+              "surface": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "approved files to start from, one line per job"
+        },
+        "assets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "files and folders to include, relative to brand.json: logo, icons, fonts whose license allows it, approved examples"
+        }
+      }
+    },
     "tokens": {
       "type": "object",
       "description": "custom properties and their values, e.g. {\"--space-1\": \"8px\"}; rules_check.py compares them with the book's root declarations",
@@ -393,11 +448,56 @@
     "motion": {
       "type": "object",
       "properties": {
-        "tokens": {
+        "character": {
           "type": "object",
-          "additionalProperties": {
-            "type": "string"
+          "description": "how the brand moves, picked from motion_curve.py board; motion_curve.py check compares the tokens with it",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "calm, precise, lively, playful, or a name of the brand's own with overshootMax and range"
+            },
+            "words": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "the brand's own adjectives it was picked for"
+            },
+            "overshootMax": {
+              "type": "number",
+              "description": "how far a movement may go past its end, in percent of the way"
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "description": "shortest and longest duration in ms"
+            },
+            "exempt": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "token names outside the range by decision, such as an endless line"
+            },
+            "why": {
+              "type": "string"
+            },
+            "by": {
+              "type": "string"
+            },
+            "date": {
+              "type": "string"
+            }
           }
+        },
+        "tokens": {
+          "type": [
+            "object",
+            "array"
+          ],
+          "description": "durations and easing curves, as {\"--fast\": \"150ms\", \"--settle\": \"cubic-bezier(.2, 0, 0, 1)\"} or as a list of {name, value}"
         },
         "rules": {
           "type": "array",
@@ -487,6 +587,194 @@
       "type": "object",
       "description": "the direction options board: what was offered, what was picked, and why",
       "properties": {
+        "language": {
+          "type": "object",
+          "required": [
+            "options",
+            "pick",
+            "pickedBy",
+            "date"
+          ],
+          "properties": {
+            "options": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 3,
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "title",
+                  "reason"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "description": "tied to a measured logo trait or the stated audience"
+                  },
+                  "sample": {
+                    "type": "string",
+                    "description": "path of the main picture, SVG or image"
+                  },
+                  "applied": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "description": "the surface, e.g. Post"
+                        },
+                        "file": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "description": "the same surfaces for every option"
+                  },
+                  "meaning": {
+                    "type": "string",
+                    "description": "what the element stands for, in one sentence"
+                  }
+                }
+              }
+            },
+            "pick": {
+              "type": "string",
+              "description": "id of the picked option; it becomes the chapter's rules"
+            },
+            "pickedBy": {
+              "enum": [
+                "person",
+                "assumed"
+              ],
+              "description": "assumed: picked in an unattended run, listed in Assumptions"
+            },
+            "date": {
+              "type": "string",
+              "format": "date"
+            },
+            "board": {
+              "type": "string",
+              "description": "path of the options board image"
+            }
+          },
+          "description": "the visual language: one idea per option, shown at work"
+        },
+        "typography": {
+          "type": "object",
+          "required": [
+            "options",
+            "pick",
+            "pickedBy",
+            "date"
+          ],
+          "properties": {
+            "options": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 3,
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "title",
+                  "reason"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "description": "tied to a measured logo trait or the stated audience"
+                  },
+                  "display": {
+                    "type": "object",
+                    "properties": {
+                      "family": {
+                        "type": "string"
+                      },
+                      "weight": {
+                        "type": "integer"
+                      },
+                      "size": {
+                        "type": "number"
+                      },
+                      "tracking": {
+                        "type": "string"
+                      },
+                      "file": {
+                        "type": "string",
+                        "description": "font file beside directions.json, when it is not installed"
+                      },
+                      "fallback": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "text": {
+                    "type": "object",
+                    "properties": {
+                      "family": {
+                        "type": "string"
+                      },
+                      "weight": {
+                        "type": "integer"
+                      },
+                      "size": {
+                        "type": "number"
+                      },
+                      "tracking": {
+                        "type": "string"
+                      },
+                      "file": {
+                        "type": "string",
+                        "description": "font file beside directions.json, when it is not installed"
+                      },
+                      "fallback": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "license": {
+                    "type": "string",
+                    "description": "license of each family"
+                  }
+                }
+              }
+            },
+            "pick": {
+              "type": "string",
+              "description": "id of the picked option; it becomes the chapter's rules"
+            },
+            "pickedBy": {
+              "enum": [
+                "person",
+                "assumed"
+              ],
+              "description": "assumed: picked in an unattended run, listed in Assumptions"
+            },
+            "date": {
+              "type": "string",
+              "format": "date"
+            },
+            "board": {
+              "type": "string",
+              "description": "path of the options board image"
+            }
+          },
+          "description": "the typeface: the same words in each option"
+        },
         "iconography": {
           "type": "object",
           "required": [
@@ -756,6 +1044,20 @@
             "type": "string"
           }
         },
+        "claimNouns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "words of the brand's trade and language that make a bare number a claim in a mockup, e.g. rooms, şube; read by claims_check.py"
+        },
+        "statusWords": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "status words in the book's own language, e.g. yayında, canlı; read by claims_check.py"
+        },
         "publishedClaims": {
           "type": "array",
           "items": {
@@ -833,6 +1135,27 @@
               }
             }
           }
+        },
+        "terms": {
+          "type": "array",
+          "description": "one name for each thing the brand talks about, in the form its team uses",
+          "items": {
+            "type": "object",
+            "properties": {
+              "say": {
+                "type": "string"
+              },
+              "not": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "why": {
+                "type": "string"
+              }
+            }
+          }
         }
       }
     },
@@ -860,7 +1183,7 @@
     },
     "rules": {
       "type": "array",
-      "description": "Every restriction the book prints, with where it comes from. Only decided, measured and source entries are rules; proposed entries are shown as proposals or not at all. Checked by scripts/rules_check.py.",
+      "description": "Every restriction the book prints, with where it comes from. Every source but proposed makes a rule; proposed entries are shown as proposals or not at all. Checked by scripts/rules_check.py.",
       "items": {
         "type": "object",
         "required": [
@@ -883,9 +1206,12 @@
             "enum": [
               "decided",
               "measured",
+              "standard",
+              "principle",
               "source",
               "proposed"
-            ]
+            ],
+            "description": "decided: the brand's owner said so. measured: a measurement forces it. standard: a published standard, official guideline or law. principle: an established design principle or a published study. source: a document the brand supplied. proposed: not a rule yet."
           },
           "by": {
             "type": "string",
@@ -897,11 +1223,226 @@
           },
           "evidence": {
             "type": "string",
-            "description": "The check report, file or document page. Required when source is measured or source."
+            "description": "The check report, file or document page; the standard with its clause (WCAG 2.2, 1.4.3); the principle with who named it, or the study. Required when source is measured, standard, principle or source."
+          },
+          "url": {
+            "type": "string",
+            "description": "where the standard or study can be read"
+          },
+          "why": {
+            "type": "string",
+            "description": "The reason in one sentence: what breaks when the rule is not followed. Printed directly under the rule."
+          },
+          "surfaces": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "where the rule applies, for example social, deck, document, web, product, print, motion; a rule without surfaces applies everywhere. brand_skill.py writes one file per surface."
           },
           "page": {
             "type": "string",
             "description": "the data-page the rule is printed on; rules_check.py compares the printed sentence with the rule"
+          }
+        }
+      }
+    },
+    "shape": {
+      "type": "object",
+      "properties": {
+        "radius": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "description": "corner radii in px by use, e.g. {\"control\": 8}"
+        }
+      }
+    },
+    "parts": {
+      "type": "array",
+      "description": "the parts of the system (cards, charts, icons, grounds, templates) with when to use each and when not; brand_skill.py writes them into the brand's skill",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "useFor",
+          "notFor"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "chapter": {
+            "type": "string"
+          },
+          "useFor": {
+            "type": "string"
+          },
+          "notFor": {
+            "description": "what it is not for: a sentence, or cases each with what to take instead",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "case": {
+                      "type": "string"
+                    },
+                    "instead": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "application": {
+      "type": "object",
+      "description": "the pieces made with the system: templates, other companies' logos, permissions",
+      "properties": {
+        "templates": {
+          "type": "array",
+          "description": "the files people fill in; template_check.py reads them",
+          "items": {
+            "type": "object",
+            "required": [
+              "occasion",
+              "file"
+            ],
+            "properties": {
+              "occasion": {
+                "type": "string",
+                "description": "what happens in the company when this is needed, e.g. a new customer"
+              },
+              "file": {
+                "type": "string",
+                "description": "path relative to brand.json"
+              },
+              "size": {
+                "type": "string",
+                "description": "canvas in px, e.g. 1080x1350"
+              },
+              "surface": {
+                "type": "string",
+                "description": "the rules file it belongs to, e.g. social"
+              },
+              "useFor": {
+                "type": "string"
+              },
+              "notFor": {
+                "description": "what it is not for: a sentence, or cases each with what to take instead",
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "case": {
+                          "type": "string"
+                        },
+                        "instead": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "supplied": {
+                "type": "string",
+                "description": "what the person who fills it in needs to have"
+              },
+              "limits": {
+                "type": "string",
+                "description": "longest text of each field, in characters"
+              }
+            }
+          }
+        },
+        "safePx": {
+          "type": "number",
+          "description": "least distance of text from the edge of a template"
+        },
+        "seenAt": {
+          "type": "number",
+          "description": "width in px a post is seen at, for the reading floor; 390 when not set"
+        },
+        "floorPx": {
+          "type": "number",
+          "description": "smallest text in px that may reach the eye at that width; 11 when not set"
+        },
+        "partnerLogos": {
+          "type": "array",
+          "description": "logos of other companies the brand shows",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "file": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string",
+                "description": "where the file comes from: the company's own brand page or person"
+              },
+              "permission": {
+                "enum": [
+                  "written",
+                  "brand guideline",
+                  "asked",
+                  "none"
+                ]
+              },
+              "until": {
+                "type": "string",
+                "description": "when the permission ends",
+                "format": "date"
+              },
+              "proof": {
+                "type": "string",
+                "description": "where the written permission is kept; not passed on"
+              }
+            }
+          }
+        },
+        "permissions": {
+          "type": "array",
+          "description": "what must be asked before a piece goes out",
+          "items": {
+            "type": "object",
+            "properties": {
+              "piece": {
+                "type": "string"
+              },
+              "approves": {
+                "type": "string",
+                "description": "a role, not a name"
+              },
+              "needs": {
+                "type": "string",
+                "description": "whose permission outside the company: the customer, the person in the photo, the photographer"
+              },
+              "proof": {
+                "type": "string",
+                "description": "where it is kept; not passed on"
+              }
+            }
           }
         }
       }

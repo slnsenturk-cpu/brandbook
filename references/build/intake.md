@@ -9,11 +9,13 @@ Ask for all of these in one message, listing only what the person has not alread
 | Input | Why | If missing |
 |---|---|---|
 | Final logo files, vector (SVG preferred, AI or EPS accepted) for every form that exists: full lockup, mark alone, wordmark alone, one-color versions, light and dark ground versions | They are the source of truth for every logo rule | Stop. Raster-only logos cannot carry a guideline; ask for the vectors or for the designer's contact |
-| Any brand strategy document (positioning, values, tone) | Chapter 01 and the Voice chapter quote it | Write those chapters as short, marked drafts and list them as open items |
+| Any brand strategy document (positioning, values, tone), or at least three adjectives the brand uses about itself | Chapter 01 and the Voice chapter quote it; the adjectives decide how the brand moves (`motion.md`) | Write those chapters as short, marked drafts and list them as open items |
 | The live website URL | Claims, current colors and type in use, the header and hero that the In use chapter will specify | Skip the "changes to the site" list |
 | Fonts in use, with license | The Typography chapter specifies them | Propose open-license faces (for example from Google Fonts) and record the choice as a decision |
 | Existing colors, if any were defined | Kept unless they fail contrast | Derive the palette from the logo files |
 | Product photography, renders, team portraits | The Image world chapter shows real examples | Write the rules, mark examples as "to be shot", produce a shot list |
+| The language the book is written in, and who reads it aloud before delivery | The language standard (`../standards.md`, section 11) needs a native speaker | Write in the language of the request; say in the delivery message that nobody has read it aloud |
+| What the organization announces in a normal year, and how often; whose logos it shows | The templates of chapter 13 start from the occasions, not from formats | Propose a list of occasions and mark it as a proposal |
 | Who decides what (brand owner, legal, product) | Claims and decisions need an owner | Ask once; record "owner unknown" next to anything that needs one |
 
 ## 2. Measure the logo
@@ -41,6 +43,7 @@ If there is a live site, open it and record in `brand.json`:
 - `voice.publishedClaims`: every factual claim, quoted word for word, with the page it is on and the date you read it.
 - Colors and fonts actually in use (from the rendered page, not from guesses).
 - The header and hero as they are today.
+- How it moves: `python scripts/motion_read.py page <address>` lists the durations and curves in use, what moves on its own, and with `--reduced` what a reader who asked for less motion still sees moving. It goes on the motion board beside the options (`motion.md`).
 
 If a draft content document disagrees with the live site, the live site's published claim is the usable one; record the disagreement under `conflicts` with both quotes and where each comes from.
 

@@ -1,0 +1,4 @@
+{"brand": {"name": "Example library"},
+ "color": {"palette": [{"name": "Green", "hex": "#0F5C4A", "role": "brand"}, {"name": "Ink", "hex": "#14211D", "role": "text"}, {"name": "White", "hex": "#FFFFFF", "role": "ground"}]},
+ "application": {"safePx": 64, "floorPx": 11, "seenAt": 390,
+  "templates": [{"occasion": "New shelf", "file": "good/new-shelf.html", "size": "1080x1350", "useFor": "a new section opens", "notFor": "a single new book: use the book of the week"}]}}

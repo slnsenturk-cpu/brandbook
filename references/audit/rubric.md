@@ -60,8 +60,9 @@ The parts other people build decks and reports from are where an unclear book sh
 | Org charts | Portraits of one size and one crop, unframed; hierarchy from position and connectors with dots at splits; a receding initials tile for anyone without an approved portrait |
 | Slide layouts | A grid in whole pixels and the layouts shown as whole slides |
 | Wrong use | One wrong-use page each for cards, lists, charts, diagrams and slides |
+| When to use what | Parts a designer chooses between say what they are for, what they are not for and what to take instead (`../standards.md` section 16) |
 
-- 4: all eight checks met, with the book's own slides and charts following them.
+- 4: all nine checks met, with the book's own slides and charts following them.
 - 2: no Data, diagrams and components chapter, or half the checks missing: a designer building the first deck will invent the cards, the chart colors and the slide logo.
 - 0: no chart, diagram or slide guidance at all, and the book's own examples contradict each other.
 
@@ -72,6 +73,7 @@ Example copy and stated facts match what the organization publishes; figures car
 
 ### 8. Delivered files · weight 10
 - Logo in vector and raster for every form, light and dark, one-color; favicon and app icon sizes; fonts or font licenses; color files; templates if promised.
+- Templates promised in the brief: by occasion, at real size, with the longest text each field takes; checked with `scripts/template_check.py` when they are HTML.
 - Files named consistently; no raster-only logos; no text left unoutlined in logo files (`scripts/logo_inspect.py` reports this).
 
 ### 9. Page craft · weight 5

@@ -43,8 +43,8 @@ Not failed, but listed:
 Two copies of one label, one leaving while the other arrives, are read as one label. Text that turns
 or changes shape is compared with its shape at the nearer end state.
 
---reduced is a separate pass with prefers-reduced-motion: reduce. The change should land at once, so
-only the final state is measured, and an element that still animates is listed.
+--reduced is a separate pass with prefers-reduced-motion: reduce. Only the final state is measured, and an
+element that still moves (position, size, rotation, blur) is listed. A change of color or opacity may stay.
 
 Elements inside a wrong-use example (.tile.wrong, [data-wrong]) or data-off-system are skipped.
 Embedded pages (iframes with a local src) are read once each, as in text_contrast.py.
@@ -168,8 +168,12 @@ SETUP_JS = r"""
     catchNew();
     H.armed = false;
     const own = new Set(el.getAnimations({subtree: true}));
+    const mine = [...H.got].filter(a => own.has(a) && end(a) > 0);
+    const FADE = /^(color|opacity|fill|stroke|visibility|outline|box-shadow|text-shadow|background-color|text-decoration-color|caret-color|column-rule-color|(border|outline)(-[a-z]+)*-color|outline-.*)$/;
+    const props = a => a.transitionProperty ? [a.transitionProperty] : a.effect.getKeyframes().flatMap(k => Object.keys(k))
+      .filter(k => !['offset', 'computedOffset', 'easing', 'composite'].includes(k)).map(k => k.replace(/[A-Z]/g, c => '-' + c.toLowerCase()));
     return {on: el.matches(state), focusable: el.tabIndex >= 0,
-            own: [...H.got].filter(a => own.has(a) && end(a) > 0).length,
+            own: mine.length, moves: [...new Set(mine.flatMap(props).filter(p => !FADE.test(p)))],
             length: Math.max(0, ...[...H.got].map(end))};
   };
   H.seek = t => { H.got.forEach(a => { a.currentTime = Math.min(t, end(a)); }); };
@@ -532,8 +536,8 @@ class Checker:
                 pg.evaluate('t => __hc.seek(t)', t * info['length'])
                 boxes.append(pg.evaluate('i => __hc.box(i)', i))
             clip = region(boxes)
-            if self.a.reduced and info['own']:
-                self.note(e, state, f'still animates with reduced motion ({info["length"]:.0f} ms)')
+            if self.a.reduced and info['moves']:
+                self.note(e, state, f'still moves with reduced motion ({", ".join(info["moves"])}, {info["length"]:.0f} ms)')
             count, capped = (1, False) if self.a.reduced else step_count(info['length'], self.a.steps)
             points = [1.0] if count == 1 else [k / (count - 1) for k in range(count)]
             ends = []
