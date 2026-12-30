@@ -309,7 +309,8 @@ def main():
         print(f"{f['where']:<28} {f['kind']:<7} {f['value']:<28} {f['context']}")
     if unjudged:
         few = ', '.join(dict.fromkeys(f'{r} ({w})' for w, r in unjudged[:12]))
-        print(f"{len(unjudged)} numbers are not clearly claims, read these yourself: {few}{' \u2026' if len(unjudged) > 12 else ''}")
+        more = ' \u2026' if len(unjudged) > 12 else ''
+        print(f"{len(unjudged)} numbers are not clearly claims, read these yourself: {few}{more}")
     nothing = not blocks and not frame_text
     if nothing:
         loose = [f['value'] for pgd in pages for f in figures(pgd['all'], False, nouns)[0]]

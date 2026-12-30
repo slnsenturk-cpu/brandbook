@@ -181,6 +181,10 @@ python scripts/image_gen.py run imagery/jobs.json --out imagery/generated --yes
 python scripts/place_logo.py scene.png logo/source/lockup.svg --corners "x1,y1 x2,y2 x3,y3 x4,y4" --out mockup.png
 ```
 
+## What changed in v1.5.1
+
+**`claims_check.py` runs on Python before 3.12 again.** In v1.5 one line of it used an f-string form that older versions refuse, so the script stopped with a SyntaxError, also on the Python 3.9 that comes with the macOS developer tools. What it checks is unchanged.
+
 ## What changed in v1.5
 
 Four faults fixed and twelve things added. They come from using the skill on a real book in a language other than English, and from reading four open-source motion and interface libraries. Nothing of any brand is in this repository.
