@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>[Brand] guidelines</title>
 <link rel="stylesheet" href="page.css">
-<!-- tokens.css, generated from brand.json, overrides the fallbacks in page.css -->
+<!-- tokens.css overrides the plain fallbacks in page.css: python scripts/tokens_export.py brand.json --book tokens.css -->
 <link rel="stylesheet" href="tokens.css">
 </head>
 <body>
@@ -26,7 +26,7 @@
   <div class="zone" data-zone="figure">
     <figure data-figure data-target="1" style="width:100%;height:100%;border:1px dashed var(--hairline);display:flex;align-items:center;justify-content:center;">
       <!-- place the logo file here, never redrawn: <img src="logo/source/lockup.svg" alt="[Brand] lockup"> -->
-      <span style="font:500 12px var(--font-label);color:var(--muted)">logo/source/lockup.svg</span>
+      <span style="font:400 13px var(--font-label);color:var(--muted)">logo/source/lockup.svg</span>
     </figure>
     <span class="callout" data-callout="1" style="top:16%;left:14%">1</span>
   </div>
@@ -37,9 +37,9 @@
 <!-- A wrong-use page: equal tiles, two-line captions, Guide red only here. Every tile names its rule in brand.json
      (rules[].id) with data-rule; a rule whose source is "proposed" never gets a tile. -->
 <section class="page wrong" data-page="02.9">
-  <header class="page-head"><span class="tag">02 Logo · wrong use</span><span>Logo</span></header>
+  <header class="page-head"><span>02 Logo</span><span class="tag">Wrong use</span></header>
   <div class="text">
-    <h1>Logo · wrong use</h1>
+    <h1>Logo: wrong use</h1>
     <p class="lead" data-lead>Each of these changes the logo. Use the files as delivered.</p>
   </div>
   <div class="zone" data-zone="tiles">

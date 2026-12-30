@@ -1,4 +1,4 @@
-"""Tests for the script fixes in v1.4.1, v1.4.2, v1.4.3 and v1.5, for setup_check.py, hover_contrast.py, motion_curve.py,
+"""Tests for the script fixes in v1.4.1, v1.4.2, v1.4.3, v1.5 and v1.6, for setup_check.py, hover_contrast.py, motion_curve.py,
 motion_read.py, brand_skill.py, tokens_export.py, single_file.py, book_text.py and template_check.py. Run from the repository root:
 
   python -m unittest discover tests
@@ -872,7 +872,7 @@ class BookText(unittest.TestCase):
     def test_an_added_page_does_not_change_the_others(self):
         r = self.compare('text-published.html', 'text-source.html')
         self.assertEqual(r.returncode, 1)
-        self.assertIn('pages with other text: 1 (places with another figure: 1); with other pictures: 0; only published: 1; only in the source: 0', r.stdout)
+        self.assertIn('pages with other text: 1 (places with another figure: 1, stricter or looser: 0); with other pictures: 0; only published: 1; only in the source: 0', r.stdout)
         self.assertIn('published: Keep 32 px on every side.', r.stdout)
         self.assertIn('source: Keep 24 px on every side.', r.stdout)
         self.assertIn('Only in the published edition: 2 \u00b7 A page a colleague added', r.stdout)
@@ -1143,6 +1143,102 @@ def darkest(png_bytes):
         for x in range(0, stride, bpp):
             low = min(low, line[x], line[x + 1], line[x + 2])
     return low
+
+
+def write(folder, name, text):
+    path = os.path.join(folder, name)
+    with open(path, 'w', encoding='utf-8') as fh:
+        fh.write(text)
+    return path
+
+
+class OldPython(unittest.TestCase):
+    def test_every_script_starts(self):
+        """v1.5 shipped a line that Python before 3.12 refuses; run this suite with the oldest Python in use."""
+        for name in sorted(n for n in os.listdir(SCRIPTS) if n.endswith('.py')):
+            with self.subTest(script=name), open(os.path.join(SCRIPTS, name), encoding='utf-8') as fh:
+                compile(fh.read(), name, 'exec')
+
+
+@unittest.skipUnless(HAVE_PW, 'needs playwright')
+class LookCheck(unittest.TestCase):
+    page = os.path.join(FIX, 'look-default.html')
+
+    def test_looks_nobody_decided_are_named(self):
+        r = run('look_check.py', self.page)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        for look in ('caps', 'mono', 'off-black', 'gradient', 'stock-face'):
+            self.assertIn(f'{look}:', r.stdout)
+
+    def test_a_recorded_look_is_not_reported(self):
+        with tempfile.TemporaryDirectory() as d:
+            brand = write(d, 'brand.json', json.dumps({'looks': [{'id': 'caps', 'why': 'x', 'by': 'x', 'date': '2026-01-01'}]}))
+            r = run('look_check.py', self.page, '--brand', brand)
+        self.assertRegex(r.stdout, r'decided +caps:')
+        self.assertRegex(r.stdout, r'DECIDE +mono:')
+
+
+@unittest.skipUnless(HAVE_PW and HAVE_PIXELS, 'needs playwright, numpy and pillow')
+class CategoryScan(unittest.TestCase):
+    def test_reads_sites_and_lists_the_one_that_fails(self):
+        import functools, http.server, threading
+
+        class Quiet(http.server.SimpleHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+        with tempfile.TemporaryDirectory() as d:
+            for n in 'ab':
+                write(d, n + '.html', '<body style="background:#fff;font-family:Georgia"><h1>Company</h1><p>What the company sells, for whom, and where it can be bought.</p>'
+                      '<button style="background:#0F5C4A;color:#fff;border:0;padding:14px 30px">Start</button></body>')
+            srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=d))
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            try:
+                at = f'http://127.0.0.1:{srv.server_port}/'
+                r = run('category_scan.py', 'read', at + 'a.html', at + 'b.html', at + 'gone.html', '--out', os.path.join(d, 'out'))
+            finally:
+                srv.shutdown()
+                srv.server_close()
+            self.assertTrue(os.path.exists(os.path.join(d, 'out', 'category.json')))
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('main #0F5C4A', r.stdout)
+        self.assertIn('answered 404', r.stdout)
+        self.assertIn('2 of 3 sites read', r.stdout)
+
+
+@unittest.skipUnless(HAVE_PIXELS and shutil.which('ffmpeg') and shutil.which('ffprobe'), 'needs ffmpeg, numpy and pillow')
+class FilmCheck(unittest.TestCase):
+    def film(self, d, picture):
+        path = os.path.join(d, 'film.mp4')
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', picture, '-f', 'lavfi', '-i', 'sine=440:d=3', '-shortest',
+                        '-pix_fmt', 'yuv420p', path], check=True)
+        return path
+
+    def check(self, d, film, *more):
+        brand = write(d, 'brand.json', json.dumps({'film': {'formats': [{'name': 'Reels', 'size': '270x480', 'maxSeconds': 90}]}}))
+        return run('film_check.py', 'check', film, '--brand', brand, '--out', os.path.join(d, 'out'), *more)
+
+    def test_clean_film_passes(self):
+        with tempfile.TemporaryDirectory() as d:
+            srt = write(d, 'film.srt', '1\n00:00:00,500 --> 00:00:02,500\nA short caption here\n')
+            r = self.check(d, self.film(d, 'color=c=0x336699:s=270x480:d=3:r=24'), '--captions', srt)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_flashes_black_start_and_no_captions_fail(self):
+        with tempfile.TemporaryDirectory() as d:
+            r = self.check(d, self.film(d, "color=c=black:s=270x480:d=3:r=24,geq=lum='if(gt(T\\,1)*lt(mod(N\\,4)\\,2)\\,235\\,16)':cb=128:cr=128"))
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        for kind in ('captions', 'flashes', 'first'):
+            self.assertIn(f'FAIL  {kind}:', r.stdout)
+
+
+class BookTokens(unittest.TestCase):
+    def test_what_the_record_lacks_is_named(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = os.path.join(d, 'tokens.css')
+            r = run('tokens_export.py', os.path.join(FIX, 'brand-record.json'), '--book', out)
+            self.assertTrue(os.path.exists(out))
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('NOT SET  --ink', r.stdout)
 
 
 if __name__ == '__main__':

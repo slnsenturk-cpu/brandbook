@@ -7,12 +7,18 @@
 sheet    writes every sentence of the book on a line of its own, page by page, without the layout. In a layout
          a stiff sentence hides behind the picture; on a plain sheet a native speaker hears it. It also names
          what is worth reading twice: sentences longer than --long words, three or more very short sentences in
-         a row, and a sentence printed on more than one page. These are places to look at, not faults, and the
-         sheet is not a pass: somebody who speaks the language reads it.
+         a row, a sentence printed on more than one page, and habits of written-by-a-machine text: a contrast
+         nobody asked for ("not X, but Y"), an opening that only announces the next sentence, a short verdict at the
+         end of a paragraph, three sentences in a row that begin alike, one list of three after another. The words
+         for the first two are known in English and Turkish (--lang, else the page's own lang); the others need none.
+         These are places to look at, not faults: most contrasts in a rule book are real ones. Never change them by
+         search and replace, and never let an edit of the wording touch a figure, a quote, a name or how strict a
+         rule is. compare shows whether it did. The sheet is not a pass: somebody who speaks the language reads it.
 compare  finds what changed between the edition people see and the source it was built from. A published book
          gets edited where it stands: a word corrected in the hosted page, a rule rewritten by a colleague. The
          next build writes over it and nobody notices. Run it before every new edition is published, carry the
          changes you want into the source, and only then build.
+         A changed figure and a rule that became stricter or looser ("must" to "should") are named first.
          Pages are matched by their text, so an inserted page does not make every later page look changed.
          Pictures are compared by what they show, so a picture saved smaller is still the same picture. A picture
          that can only be reached on the internet is not compared.
@@ -56,6 +62,9 @@ sel => {
 """
 
 
+LANG = {}  # what the page says its language is, by target
+
+
 def read(target, sel):
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
@@ -65,6 +74,7 @@ def read(target, sel):
         pg.goto(target if web else 'file://' + os.path.abspath(target), wait_until='load', timeout=300000)
         pg.wait_for_timeout(1500)
         pages = pg.evaluate(JS, sel)
+        LANG[target] = (pg.evaluate('document.documentElement.lang') or '').lower()[:2]
         b.close()
     base = None if web else os.path.dirname(os.path.abspath(target))
     for x in pages:
@@ -134,6 +144,47 @@ def words(s):
     return len(re.findall(r'[^\W_]+(?:[\u2019\'\-][^\W_]+)*', s))
 
 
+CONTRAST = {'en': r"\bnot (?:just|only|merely|simply)?\b[^.!?]{2,70}?(?:, (?:but|it is|it's)|; it) |\b(?:isn't|is not|aren't|are not|doesn't|don't) [^.!?]{2,60}[,;:] (?:it|they|but)\b|\brather than (?:just|simply)\b",
+            'tr': r'\bde\u011fil[,;:] |\b(?:sadece|yaln\u0131zca) [^.!?]{2,60}\bde\u011fil\b'}
+STAGED = {'en': r"^(?:here'?s (?:the|what|why)|here is (?:the|what|why)|let'?s |the truth is|in short|ultimately|overall|at its core|put simply|what (?:really )?matters|think of it|the key is|simply put|make no mistake)\b",
+          'tr': r'^(?:peki|i\u015fte|gelin|unutmay\u0131n|k\u0131sacas\u0131|\u00f6zetle|sonu\u00e7 olarak|asl\u0131nda|\u015f\u00f6yle d\u00fc\u015f\u00fcn\u00fcn|bir ba\u015fka deyi\u015fle|a\u00e7\u0131k\u00e7as\u0131)\b'}
+THREE = r'\b[\w\u2019\']+(?: [\w\u2019\']+)?, [\w\u2019\']+(?: [\w\u2019\']+)?,? (?:and|or|ve|veya|und|oder|et|ou|y|o|e) [\w\u2019\']+'
+STRICT = r"\b(?:must|never|always|only|at least|at most|no more than|required|asla|hi\u00e7bir|her zaman|yaln\u0131zca|sadece|en az|en fazla|mutlaka|olmaz|yasak|\w+(?:mal\u0131|meli)(?:d\u0131r|dir)?|kullan\u0131lmaz|konmaz|yap\u0131lmaz)\b"
+LOOSE = r"\b(?:may|can|could|should|might|usually|often|mostly|preferably|where possible|genellikle|\u00e7o\u011fu zaman|m\u00fcmk\u00fcnse|tercihen|gerekirse|\w+(?:abilir|ebilir)\w*)\b"
+
+
+def low(s):
+    return s.replace('\u0130', 'i').replace('I', '\u0131' if re.search('[\u011f\u015f\u0131\u0130]', s) else 'i').lower().replace('\u2019', "'")
+
+
+def habits(pages, lang):
+    """[(what it is, page, sentence)]"""
+    o = []
+    for p in pages:
+        triples = []
+        for line in p['lines']:
+            ss = sentences(line)
+            for s in ss:
+                t = low(s)
+                if lang in CONTRAST and re.search(CONTRAST[lang], t):
+                    o.append(('a contrast. Keep it when both halves tell the reader something', p['id'], s))
+                if lang in STAGED and len(ss) > 1 and re.search(STAGED[lang], t):
+                    o.append(('an opening that may only announce the next words', p['id'], s))
+                m = re.search(THREE, t)
+                if m and not re.search(r'[,\d]\s*$', t[:m.start()]) and not re.search(r'\d', m.group()):  # exactly three, and not measures
+                    triples.append(s)
+            full = [s for s in ss if re.search(r'[.!?\u2026]["\u201d\u2019\u00bb)]*$', s)]
+            if len(full) >= 3 and words(full[-1]) <= 5 and min(words(s) for s in full[:-1]) >= 6:
+                o.append(('a short verdict at the end. Does it say anything the paragraph has not said?', p['id'], full[-1]))
+            first = [low(re.sub(r'^\W+', '', s)).split(' ')[0] for s in full]
+            for k in range(2, len(first)):
+                if first[k] and first[k] == first[k - 1] == first[k - 2] and (k < 3 or first[k - 3] != first[k]):
+                    o.append(('three sentences in a row begin alike', p['id'], full[k - 2]))
+        if len(triples) >= 4:
+            o.append((f'{len(triples)} lists of three on one page. Are there really always three?', p['id'], triples[0]))
+    return o
+
+
 def sheet(a):
     pages = read(a.book, a.pages)
     if not pages:
@@ -161,14 +212,24 @@ def sheet(a):
                 if whole and n >= 5:
                     where[s].add(p['id'])
                 o.append(f'- {s}{note}')
+    lang = a.lang or LANG.get(a.book) or ''
+    hab = habits(pages, lang)
     again = sorted(((len(v), k, v) for k, v in where.items() if len(v) > 1), key=lambda x: -x[0])
     top = ['', '## Worth reading twice', '']
     top += [f'- {i}: {n} words. {s}' for i, n, s in long] + [f'- {i}: three or more very short sentences in a row, up to "{s}"' for i, s in short]
     top += [f'- on {n} pages ({", ".join(sorted(v)[:8])}): {s}' for n, s, v in again[:40]]
+    kinds = Counter(re.sub(r'^\d+ ', '', k) for k, _, _ in hab)
+    for kind in kinds:
+        rows = [(i, s, k) for k, i, s in hab if re.sub(r'^\d+ ', '', k) == kind]
+        top += ['', f'### {rows[0][2][0].upper()}{rows[0][2][1:]}' if len(rows) == 1 else f'### {kind[0].upper()}{kind[1:]}', ''] + [f'- {i}: {s}' for i, s, _ in rows[:60]]
+        if len(rows) > 60:
+            top.append(f'- and {len(rows) - 60} more')
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     open(a.out, 'w', encoding='utf-8').write('\n'.join(o[:2] + top + o[2:]) + '\n')
     print(f'{total} sentences and labels from {len(pages)} pages in {a.out}')
     print(f'worth reading twice: {len(long)} longer than {a.long} words, {len(short)} runs of very short sentences, {len(again)} printed on more than one page')
+    print('habits to look at: ' + (', '.join(f'{n} x {k.split(".")[0].lower()}' for k, n in kinds.items()) or 'none found')
+          + ('' if lang in CONTRAST else f'. The words for contrasts and openings are not known for "{lang or "no language given"}"'))
     print('Not a pass: a native speaker of the book\'s language reads the sheet aloud')
 
 
@@ -215,7 +276,8 @@ def compare(a):
         print(f'NOT READ: no element matches {a.pages} in ' + (a.published if not A else a.source))
         sys.exit(2)
     pairs, only_a, only_b = match(A, B)
-    o, changed, figures, pics = ['# Published and source', '', f'- published: {a.published}, {len(A)} pages', f'- source: {a.source}, {len(B)} pages', ''], 0, 0, 0
+    strict = lambda s: (len(re.findall(STRICT, low(s))), len(re.findall(LOOSE, low(s))))
+    o, changed, figures, harder, pics = ['# Published and source', '', f'- published: {a.published}, {len(A)} pages', f'- source: {a.source}, {len(B)} pages', ''], 0, 0, 0, 0
     for i in only_a:
         o += [f'## Only in the published edition: {A[i]["id"]} · {A[i]["title"]}', ''] + [f'- {x}' for x in A[i]['lines'][:12]] + ['']
     for j in only_b:
@@ -234,7 +296,9 @@ def compare(a):
                     continue  # the same words on other lines
                 fig = Counter(nums(was)) != Counter(nums(now))
                 figures += fig
-                diff.append((fig, was, now))
+                force = bool(was and now) and strict(was) != strict(now)
+                harder += force
+                diff.append((fig, force, was, now))
         p = [k for k in range(min(len(A[i]['pics']), len(B[j]['pics']))) if other_picture(A[i]['pics'][k], B[j]['pics'][k])]
         npic = len(A[i]['pics']) != len(B[j]['pics'])
         if diff:
@@ -243,8 +307,8 @@ def compare(a):
             pics += 1
         if diff or p or npic:
             o += [f'## {A[i]["id"]} · {A[i]["title"] or B[j]["title"]}' + (f' (page {B[j]["id"]} in the source)' if A[i]['id'] != B[j]['id'] else ''), '']
-            for fig, was, now in sorted(diff, key=lambda d: not d[0]):
-                o += [('- **a figure changed**' if fig else '-') + '', f'  - published: {was or "(nothing)"}', f'  - source: {now or "(nothing)"}']
+            for fig, force, was, now in sorted(diff, key=lambda d: (not d[0], not d[1])):
+                o += ['- ' + ' and '.join(f'**{x}**' for x in (['a figure changed'] if fig else []) + (['how strict it is changed'] if force else [])) if fig or force else '-', f'  - published: {was or "(nothing)"}', f'  - source: {now or "(nothing)"}']
             if npic:
                 o.append(f'- pictures: {len(A[i]["pics"])} published, {len(B[j]["pics"])} in the source')
             elif p:
@@ -258,7 +322,7 @@ def compare(a):
     else:
         print(text)
     print('the same text and pictures' if same else
-          f'pages with other text: {changed} (places with another figure: {figures}); with other pictures: {pics}; only published: {len(only_a)}; only in the source: {len(only_b)}')
+          f'pages with other text: {changed} (places with another figure: {figures}, stricter or looser: {harder}); with other pictures: {pics}; only published: {len(only_a)}; only in the source: {len(only_b)}')
     if not same:
         print('Carry into the source what should stay before the next edition is published: publishing the source as it is takes these changes away')
     sys.exit(0 if same else 1)
@@ -271,6 +335,7 @@ def main():
     p.add_argument('book')
     p.add_argument('--out', required=True)
     p.add_argument('--long', type=int, default=25)
+    p.add_argument('--lang', help='en or tr; the page\'s own lang when not given')
     q = sub.add_parser('compare')
     q.add_argument('published')
     q.add_argument('source')

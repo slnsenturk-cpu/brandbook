@@ -30,6 +30,14 @@ render   draws one board from directions.json (see references/build/imagery.md,
          words; with --png the script says when a font did not load and which
          letters of the brand's language it lacks.
          "labels" translates the board's own words, e.g. {"Option": "Seçenek"}.
+         A line about the field is one phrase, {"{count} of {of}: {what}, {value}": "..."}, so its words can change places.
+
+         Three fields keep the board from showing what any company would have been shown:
+         "category"   path of category.json from category_scan.py: a first row with what the others in the field do
+         "expected"   in an area: what anybody would propose for this brief. Write it down before drawing; an option
+                      that comes out the same is replaced, or its reason says why it is still right
+         "own"        in an option: why it is this brand's and would be wrong for another company in the field
+         The script names a visual language or a typeface without "own", and two options with the same one.
 
 Needs network for icons, and Playwright for --png.
 """
@@ -115,48 +123,53 @@ def inline_svg(path, size, stroke=None):
 CSS = """
 *{box-sizing:border-box;margin:0}
 body{background:var(--ground);color:var(--ink);font:16px/1.45 var(--font);width:1920px;padding:64px 72px 72px}
-header{display:flex;align-items:flex-end;justify-content:space-between;gap:48px;padding-bottom:32px;border-bottom:1px solid var(--line)}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:48px;padding-bottom:40px}
 header img{height:56px;display:block}
-header h1{font-size:40px;font-weight:600;letter-spacing:-.01em;margin-top:24px}
+header h1{font-size:40px;font-weight:600;margin-top:24px}
 header p{max-width:760px;color:var(--muted);margin-top:8px}
 .traits{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;max-width:760px}
-.chip{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;white-space:nowrap}
+.chip{border:1px solid var(--line);padding:4px 10px;font-size:14px;white-space:nowrap}
 .chip b{font-weight:600}
 .sw{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px;border:1px solid var(--line)}
-section{display:grid;grid-template-columns:260px 1fr;gap:40px;padding:40px 0;border-bottom:1px solid var(--line)}
+section{display:grid;grid-template-columns:260px 1fr;gap:40px;padding:40px 0}
 section h2{font-size:24px;font-weight:600}
 section .q{color:var(--muted);margin-top:8px;font-size:15px}
-.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:16px;position:relative}
+.opts{display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:24px}
+.card{background:var(--card);border:1px solid var(--line);padding:24px;display:flex;flex-direction:column;gap:16px;position:relative}
 .card.rec{border:2px solid var(--primary);padding:23px}
-.id{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.tag{position:absolute;top:20px;right:20px;font-size:12px;font-weight:600;background:var(--primary);color:var(--on-primary);border-radius:999px;padding:3px 10px}
+.id{font-size:15px;font-weight:600;color:var(--muted)}
+.tag{position:absolute;top:20px;right:20px;font-size:14px;font-weight:600;background:var(--primary);color:var(--on-primary);padding:3px 10px}
 .card h3{font-size:20px;font-weight:600;line-height:1.25}
 .reason{font-size:15px}
-.meta{font-size:12px;color:var(--muted);font-family:ui-monospace,Menlo,monospace;margin-top:auto}
-.icons{display:grid;grid-template-columns:repeat(5,1fr);gap:18px 0;justify-items:center;padding:20px 0;background:var(--ground);border-radius:8px}
+.meta{font-size:14px;color:var(--muted);margin-top:auto}
+.own{font-size:15px;border-top:1px solid var(--line);padding-top:12px}.own b{font-weight:600}
+.icons{display:grid;grid-template-columns:repeat(5,1fr);gap:18px 0;justify-items:center;padding:20px 0;background:var(--ground)}
 .icons.dark{background:var(--ink)}
-.inline{display:flex;align-items:center;gap:8px;font-size:16px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;width:max-content}
-.sample{height:240px;border-radius:8px;overflow:hidden;background:var(--ground);display:flex;align-items:center;justify-content:center}
+.inline{display:flex;align-items:center;gap:8px;font-size:16px;padding:10px 14px;border:1px solid var(--line);width:max-content}
+.sample{height:240px;overflow:hidden;background:var(--ground);display:flex;align-items:center;justify-content:center}
 .sample svg,.sample img{width:100%;height:100%;display:block;object-fit:cover}
 .none{color:var(--muted);font-size:15px;text-align:center;padding:24px;border:1px dashed var(--line);width:100%;height:100%;display:flex;align-items:center;justify-content:center}
 dl{display:grid;grid-template-columns:112px 1fr;gap:6px 12px;font-size:15px}
 dt{color:var(--muted)}
-.grade{display:flex;height:28px;border-radius:6px;overflow:hidden}
+.grade{display:flex;height:28px;overflow:hidden}
 .grade span{flex:1}
-.label{font-size:11px;font-weight:600;letter-spacing:.08em;font-family:ui-monospace,Menlo,monospace;color:var(--muted)}
-.main{border-radius:8px;overflow:hidden;background:var(--ground);border:1px solid var(--line)}
+.label{font-size:14px;color:var(--muted)}
+section .exp{margin-top:16px;font-size:15px}section .exp b{display:block;font-weight:600}
+.sites{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}.sites figure{margin:0}.sites img{width:100%;display:block;border:1px solid var(--line)}
+.sites figcaption{font-size:14px;margin-top:8px;color:var(--muted)}.sites b{color:var(--ink);font-weight:600;margin-right:8px}
+.most{margin:0 0 24px;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,1fr);gap:6px 24px;font-size:16px}
+.main{overflow:hidden;background:var(--ground);border:1px solid var(--line)}
 .main svg,.main img{width:100%;height:auto;display:block}
 .applied{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:12px;align-items:end}
 .applied figure{margin:0}.applied svg,.applied img{width:100%;height:auto;display:block;border:1px solid var(--line)}
-.applied figcaption{font-size:12px;color:var(--muted);margin-top:6px}
-.type{background:var(--ground);border-radius:8px;padding:24px;overflow:hidden;overflow-wrap:break-word}
+.applied figcaption{font-size:14px;color:var(--muted);margin-top:6px}
+.type{background:var(--ground);padding:24px;overflow:hidden;overflow-wrap:break-word}
 .type .hd{line-height:1.1;margin-bottom:16px;text-wrap:balance}.type .bd{font-size:17px;line-height:1.5;margin-bottom:16px}
 .type .fg{font-size:28px;line-height:1.2;font-variant-numeric:tabular-nums;margin-bottom:12px}.type .abc{font-size:15px;color:var(--muted)}
-.lack{font-size:13px;font-weight:600;color:#B3261E}
-.picks{margin-top:32px;padding:20px 24px;border-left:4px solid var(--primary);background:var(--card);border-radius:0 12px 12px 0}
+.lack{font-size:14px;font-weight:600;color:#B3261E}
+.picks{margin-top:32px;padding:20px 24px;border:2px solid var(--primary);background:var(--card)}
 .picks ul{margin-top:10px;padding-left:20px;display:grid;gap:6px;font-size:15px}
-footer{padding-top:24px;color:var(--muted);font-size:13px}
+footer{padding-top:24px;color:var(--muted);font-size:14px}
 """
 
 
@@ -186,13 +199,41 @@ def cmd_render(a):
         rec = ' rec' if o.get('recommended') else ''
         tag = f'<span class="tag">{esc(t_("Fits best"))}</span>' if o.get('recommended') else ''
         return (f'<div class="card{rec}">{tag}<div class="id">{esc(t_("Option"))} {esc(o["id"])}</div><h3>{esc(o["title"])}</h3>'
-                f'{inner}<p class="reason">{esc(o["reason"])}</p>' + (f'<div class="meta">{meta}</div>' if meta else '') + '</div>')
+                f'{inner}<p class="reason">{esc(o["reason"])}</p>' + (f'<p class="own"><b>{esc(t_("Only this brand, because"))}:</b> {esc(o["own"])}</p>' if o.get('own') else '')
+                + (f'<div class="meta">{meta}</div>' if meta else '') + '</div>')
 
     def art(path):
         p = os.path.join(base, path)
         return open(p, encoding='utf-8').read() if p.endswith('.svg') else f'<img src="{esc(rel(path))}" alt="">'
 
+    def own_check(area, key, needed):
+        opts = (d.get(key) or {}).get('options') or []
+        said = [str(o.get('own') or '').strip().lower() for o in opts]
+        if needed and opts and not all(said):
+            print(f'! {area}: option {", ".join(o["id"] for o, x in zip(opts, said) if not x)} does not say why it is this brand\'s own ("own"). If another company in the field could take it as it is, it is not ready to be shown')
+        for x in {x for x in said if x and said.count(x) > 1}:
+            print(f'! {area}: two options give the same reason for being this brand\'s own. Then they are one idea in two drawings')
+        if needed and opts and not (d.get(key) or {}).get('expected'):
+            print(f'! {area}: nothing under "expected". Write down first what anybody would propose for this brief, then compare')
+
     rows, faces = [], []
+    own_check('visual language', 'language', True)
+    own_check('typography', 'typography', True)
+    for k in ('iconography', 'illustration', 'photography'):
+        own_check(k, k, False)
+    if d.get('category'):
+        cat = json.load(open(os.path.join(base, d['category']), encoding='utf-8'))
+        where = os.path.dirname(d['category'])
+        ok = [x for x in cat['sites'] if 'notRead' not in x]
+        say = t_('{count} of {of}: {what}, {value}')  # one phrase, so a language can put its words in its own order
+        most = ['<li>' + esc(say.format(count=x['count'], of=x['of'], what=t_(x['what']), value=t_(str(x['value'])))) + '</li>' for x in cat.get('common') or []]
+        most += [f'<li>{esc(x if isinstance(x, str) else x.get("text"))}</li>' for x in cat.get('seen') or []]
+        near = [f'<li>{esc(x.get("name") or x.get("face"))}: {esc(t_("close to"))} {esc(", ".join(x["near"]))}</li>' for x in cat.get('near') or [] if x.get('near')]
+        shots = ''.join(f'<figure><img src="{esc(rel(os.path.join(where, x["screen"])))}" alt=""><figcaption><b>{esc(x["name"])}</b><span class="sw" style="background:{x["ground"]}"></span>'
+                        f'<span class="sw" style="background:{x.get("main") or "none"}"></span>{esc(x.get("headFace", ""))}</figcaption></figure>' for x in ok)
+        rows.append((t_('What the field looks like'), t_('Read from the first screen of each site on') + f' {ok[0]["read"] if ok else ""}. ' + t_('A direction that repeats this list will not be told apart.'),
+                     [f'<ul class="most">{"".join(most + near)}</ul><div class="sites">{shots}</div>'], 'whole', ''))
+    exp = lambda key: (d.get(key) or {}).get('expected') or ''
     la = d.get('language')
     if la:
         used = [tuple(x['name'] for x in o.get('applied') or []) for o in la['options']]
@@ -204,7 +245,7 @@ def cmd_render(a):
             inner = (f'<div class="main">{art(o["sample"])}</div>' if o.get('sample') else '') + (f'<div class="applied">{shown}</div>' if shown else '')
             inner += f'<p class="reason"><b>{esc(t_("What it stands for"))}:</b> {esc(o["meaning"])}</p>' if o.get('meaning') else ''
             cards.append(card(o, inner, esc(o.get('meta', ''))))
-        rows.append((t_('Visual language'), la.get('question', t_('One idea per option, on the same surfaces.')), cards))
+        rows.append((t_('Visual language'), la.get('question', t_('One idea per option, on the same surfaces.')), cards, '', exp('language')))
     ty = d.get('typography')
     if ty:
         smp = {'headline': 'A headline of two lines, in the words the brand uses', 'body': 'Running text at reading size. Read it, do not only look at it.', 'figures': '0123456789', **(ty.get('sample') or {})}
@@ -223,9 +264,9 @@ def cmd_render(a):
                      f'<p class="bd" style=\'font-family:{fam["text"]};font-weight:{tx.get("weight", 400)}\'>{esc(smp["body"])}</p>'
                      f'<p class="fg" style=\'font-family:{fam["display"]};font-weight:{dp.get("weight", 600)}\'>{esc(smp["figures"])}</p>'
                      f'<p class="abc" style=\'font-family:{fam["text"]}\'>{esc(ty.get("letters", ""))}</p></div><p class="lack" data-lack hidden></p>')
-            meta = ' · '.join(esc(x) for x in dict.fromkeys([dp.get('family', ''), tx.get('family', '')]) if x) + (f' · {esc(t_("license"))} {esc(o["license"])}' if o.get('license') else f' · {esc(t_("license not recorded"))}')
+            meta = ', '.join(esc(x) for x in dict.fromkeys([dp.get('family', ''), tx.get('family', '')]) if x) + ', ' + (f'{esc(t_("license"))} {esc(o["license"])}' if o.get('license') else esc(t_('license not recorded')))
             cards.append(card(o, inner, meta))
-        rows.append((t_('Typography'), ty.get('question', t_('The same words in each face, at the same sizes.')), cards))
+        rows.append((t_('Typography'), ty.get('question', t_('The same words in each face, at the same sizes.')), cards, '', exp('typography')))
     ic = d.get('iconography')
     if ic:
         icon_dir = os.path.join(base, ic['icons'])
@@ -244,10 +285,10 @@ def cmd_render(a):
                      f'<div class="icons dark" style="color:{c.get("onInk", var["ground"])};grid-template-columns:repeat(5,1fr)">{dark}</div>'
                      f'<div class="inline" style="color:{var["ink"]}"><span style="color:{color};display:flex">{inline}</span>{esc(o.get("inlineText", "Next step"))}</div>')
             variant = f', {m["weight"]}' if m.get('weight') else (f', stroke {stroke}' if stroke else '')
-            meta = (f'{esc(m["package"])}@{esc(m["version"])}{esc(variant)} · license {esc(m["license"])}'
-                    f' · <span data-measure="{key}">stroke</span>')
+            meta = (f'{esc(m["package"])}@{esc(m["version"])}{esc(variant)}, license {esc(m["license"])}'
+                    f', <span data-measure="{key}">stroke</span>')
             cards.append(f'<div data-set="{key}">' + card(o, inner, meta) + '</div>')
-        rows.append((t_('Iconography'), ic.get('question', t_('The same ten icons from each set, in the brand colors.')), cards))
+        rows.append((t_('Iconography'), ic.get('question', t_('The same ten icons from each set, in the brand colors.')), cards, '', exp('iconography')))
     il = d.get('illustration')
     if il:
         cards = []
@@ -259,7 +300,7 @@ def cmd_render(a):
             else:
                 inner = f'<div class="sample"><div class="none">{esc(o.get("instead", "No illustration."))}</div></div>'
             cards.append(card(o, inner, esc(o.get('meta', ''))))
-        rows.append((t_('Illustration'), il.get('question', t_('Small samples drawn from the logo geometry and palette.')), cards))
+        rows.append((t_('Illustration'), il.get('question', t_('Small samples drawn from the logo geometry and palette.')), cards, '', exp('illustration')))
     ph = d.get('photography')
     if ph:
         cards = []
@@ -267,13 +308,13 @@ def cmd_render(a):
             img = ''
             if o.get('image'):
                 img = (f'<div class="sample"><img src="{esc(rel(o["image"]))}"></div>'
-                       f'<div class="label">{esc(o.get("imageLabel", "GENERATED · EXAMPLE"))}</div>')
+                       f'<div class="label">{esc(o.get("imageLabel", "Generated example"))}</div>')
             grade = ''.join(f'<span style="background:{g}"></span>' for g in o.get('gradeSwatches', []))
             inner = (img + '<dl>' + ''.join(f'<dt>{esc(t_(k))}</dt><dd>{esc(o.get(f))}</dd>' for k, f in
                      (('Light', 'light'), ('Framing', 'framing'), ('Subject', 'subject'), ('Color grade', 'grade'))) +
                      '</dl>' + (f'<div class="grade">{grade}</div>' if grade else ''))
             cards.append(card(o, inner))
-        rows.append((t_('Photography'), ph.get('question', t_('Each direction as light, framing, subject and color grade.')), cards))
+        rows.append((t_('Photography'), ph.get('question', t_('Each direction as light, framing, subject and color grade.')), cards, '', exp('photography')))
 
     logo = f'<img src="{esc(rel(b["logo"]))}" alt="">' if b.get('logo') else ''
     picks = ''
@@ -286,8 +327,8 @@ def cmd_render(a):
                     items.append(f'<li><b>{esc(t)}: {esc(t_("Option"))} {esc(o["id"])}, {esc(o["title"])}.</b> {esc(o["reason"])}</li>')
         picks = ('<div class="picks"><div class="id">' + esc(t_('Picked without an answer, the person can change any of these')) + '</div>'
                  f'<ul>{"".join(items)}</ul></div>')
-    body = ''.join(f'<section><div><h2>{t}</h2><p class="q">{esc(q)}</p></div><div class="opts">{"".join(cs)}</div></section>'
-                   for t, q, cs in rows)
+    body = ''.join(f'<section><div><h2>{t}</h2><p class="q">{esc(q)}</p>' + (f'<p class="exp"><b>{esc(t_("What anybody would propose here"))}</b>{esc(e)}</p>' if e else '')
+                   + (f'</div><div>{"".join(cs)}</div></section>' if kind else f'</div><div class="opts" style="--n:{max(2, len(cs))}">{"".join(cs)}</div></section>') for t, q, cs, kind, e in rows)
     doc = (f'<!DOCTYPE html><html lang="{esc(d.get("lang", "en"))}"><head><meta charset="utf-8"><title>{esc(b["name"])} · {esc(t_("Direction options"))}</title>'
            f'<style>{"".join(faces)}{root}{CSS}</style></head><body><header><div>{logo}<h1>{esc(t_("Direction options"))}</h1>'
            f'<p>{esc(d.get("intro", "Pick one option in each row. Each reason points to a measured trait of the logo or to the stated audience."))}</p></div>'

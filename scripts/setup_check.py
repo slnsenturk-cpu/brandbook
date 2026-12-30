@@ -4,9 +4,9 @@
   setup_check.py [--json out.json]
 
 Looks for the Python packages in requirements.txt, the Chromium build Playwright drives,
-and pdftoppm from poppler. Prints one line per requirement (OK or MISSING, with the
+pdftoppm from poppler, and ffmpeg. Prints one line per requirement (OK or MISSING, with the
 scripts that need it), then the commands that install whatever is missing. Exit 0 when
-nothing is missing, 1 otherwise.
+nothing is missing, 1 otherwise. ffmpeg is only needed for films and never fails the check.
 
 Installing a skill with `npx skills add` copies its files only: it never runs pip,
 so a fresh install fails here until the commands it prints have been run.
@@ -18,15 +18,19 @@ import argparse, importlib.util, json, os, shutil, sys
 PACKAGES = [
     ('playwright', 'playwright', 'layout_check, system_check, text_contrast, hover_contrast, claims_check, '
                                  'direction_board, logo_inspect, place_logo, audit_pdf, share_package, motion_curve, motion_read, '
-                                 'single_file, book_text, template_check'),
+                                 'single_file, book_text, template_check, look_check, category_scan'),
     ('cv2', 'opencv-python', 'place_logo, audit_pdf, motion_read'),
-    ('numpy', 'numpy', 'logo_inspect, place_logo, hover_contrast, motion_read, single_file'),
-    ('PIL', 'pillow', 'logo_inspect, deck_compare, hover_contrast, motion_read, single_file, book_text'),
+    ('numpy', 'numpy', 'logo_inspect, place_logo, hover_contrast, motion_read, single_file, film_check'),
+    ('PIL', 'pillow', 'logo_inspect, deck_compare, hover_contrast, motion_read, single_file, book_text, category_scan, film_check'),
     ('markdown', 'markdown', 'audit_pdf'),
 ]
-# (command, scripts that need it)
+# (command, the package it comes in, scripts that need it)
 TOOLS = [
-    ('pdftoppm', 'pdf_pages, deck_compare'),
+    ('pdftoppm', 'poppler', 'pdf_pages, deck_compare'),
+]
+# needed for one kind of job only: named, and no reason to stop
+OPTIONAL = [
+    ('ffmpeg', 'ffmpeg', 'film_check: only for a brand that makes films'),
 ]
 
 
@@ -50,12 +54,12 @@ def chromium_installed():
         return False
 
 
-def poppler_command():
+def tool_command(package):
     if sys.platform == 'darwin':
-        return 'brew install poppler'
+        return f'brew install {package}'
     if sys.platform.startswith('linux'):
-        return 'sudo apt-get install poppler-utils   # or your distribution\'s poppler package'
-    return 'conda install -c conda-forge poppler   # or add a poppler build\'s bin folder to PATH'
+        return f'sudo apt-get install {"poppler-utils" if package == "poppler" else package}   # or your distribution\'s {package} package'
+    return f'conda install -c conda-forge {package}   # or add a {package} build\'s bin folder to PATH'
 
 
 def main():
@@ -72,9 +76,11 @@ def main():
         print(f'{state}  python package {pip}  (used by {used})')
     if chromium is not None:
         print(f'{"OK     " if chromium else "MISSING"}  Chromium for Playwright  (used by the scripts that need playwright)')
-    for cmd, used in TOOLS:
+    for cmd, package, used in TOOLS:
         state = 'MISSING' if any(t[0] == cmd for t in tl) else 'OK     '
-        print(f'{state}  {cmd} from poppler  (used by {used})')
+        print(f'{state}  {cmd} from {package}  (used by {used})')
+    for cmd, package, used in OPTIONAL:
+        print(f'{"OK     " if shutil.which(cmd) else "MISSING"}  {cmd}  (used by {used})' + ('' if shutil.which(cmd) else f'. When it is needed: {tool_command(package)}'))
 
     commands = []
     if pk:
@@ -82,8 +88,7 @@ def main():
         commands.append(f'{sys.executable} -m pip install -r "{os.path.join(here, "requirements.txt")}"')
     if chromium is not True:
         commands.append(f'{sys.executable} -m playwright install chromium')
-    if tl:
-        commands.append(poppler_command())
+    commands += [tool_command(t[1]) for t in tl]
 
     if commands:
         print('\nTo install what is missing, run:')

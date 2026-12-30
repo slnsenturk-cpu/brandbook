@@ -199,7 +199,7 @@ def board(options, brand=None, words=None, labels=None):
         why = f'{t_("Fits your words")}: {", ".join(o["matched"])}. ' if o.get('matched') else t_('Here to compare with.') + ' '
         cards.append(
             f'<section class="opt{" rec" if o.get("recommended") else ""}" style="{e(";".join(f"{k}:{v}" for k, v in t.items()), quote=True)}">'
-            f'<div><p class="tag">{e(t_("Option"))} {chr(65 + i)}{" · " + e(t_("fits best")) if o.get("recommended") else ""}</p><h2>{e(t_(o["title"]))}</h2></div>'
+            f'<div><p class="tag">{e(t_("Option"))} {chr(65 + i)}{", " + e(t_("fits best")) if o.get("recommended") else ""}</p><h2>{e(t_(o["title"]))}</h2></div>'
             f'<div class="stage"><div class="row"><span class="dot"></span></div><div class="panel">{e(t_("A panel opens"))}</div></div>'
             f'<button type="button">{e(t_("Play again"))}</button><p>{e(t_(o["feel"]))}</p>'
             f'<p class="tag">{e(why)}{e(t_(o["costs"]))}</p>'

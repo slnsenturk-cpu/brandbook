@@ -2,7 +2,7 @@
 
 The reference standard for both modes: in Build, the book is made to meet it; in Audit, the delivered book is compared against it. Each standard names the failure it prevents, so it can be adapted to a brand without losing its point.
 
-Contents: 1 Logo sizes · 2 Header standard · 3 Composition rules · 4 Wrong-use template · 5 Tables · 6 Contrast · 7 Motion tokens and rules · 8 Separators · 9 Claims · 10 Stock and generated imagery · 11 Language, spelling and punctuation · 12 Where a rule comes from · 13 Charts · 14 Icons · 15 Slides and exported decks · 16 When to use what · 17 Templates people fill in · 18 Other companies' logos and permissions
+Contents: 1 Logo sizes · 2 Header standard · 3 Composition rules · 4 Wrong-use template · 5 Tables · 6 Contrast · 7 Motion tokens and rules · 8 Separators · 9 Claims · 10 Stock and generated imagery · 11 Language, spelling and punctuation · 12 Where a rule comes from · 13 Charts · 14 Icons · 15 Slides and exported decks · 16 When to use what · 17 Templates people fill in · 18 Other companies' logos and permissions · 19 Film · 20 Looks nobody decided
 
 ---
 
@@ -48,7 +48,7 @@ Apply to every page of the book, and check them with `scripts/layout_check.py`.
 
 One template for every wrong-use page in the book:
 
-- The page title reads "[Subject] · wrong use". One term only ("Wrong use"), never "Never", "Don't" or "Before".
+- The page title names the subject and says "wrong use" in one form for the whole book, for example "Logo: wrong use". One term only, never "Never", "Don't" or "Before".
 - One guidelines-only marker color (a red that is not in the brand palette) used for the tag, the tile frames and the × badges. It never appears outside wrong-use pages.
 - Equal tiles, at most ten per page, each showing a real example (the logo misused, a real photo of the banned subject), never an empty labeled box.
 - A two-line caption under each tile: "× what is wrong" and "Instead: what to do".
@@ -59,7 +59,7 @@ One template for every wrong-use page in the book:
 ## 5. Tables
 
 - One joined frame around the table; row hairlines only, no column lines, no fills.
-- Labels in the label face (often a monospace), values in the text face.
+- Labels in the brand's label style, values in the text face.
 - A stated value is a filled dot in the active color; "not stated" is an open ring.
 - At most one live (pulsing) status dot per view; dark and light count as separate views.
 
@@ -125,7 +125,7 @@ Never used, however it is transformed, unless the brand states otherwise: flowin
 
 Generated motion starts only from the brand's own product render or photo, shows the product, and invents nothing that contradicts the real object.
 
-**Generated images inside the book** are allowed for three uses only, each labeled on the page: image-world examples (`GENERATED · EXAMPLE`, standing in until real photography exists), wrong-use examples of the banned imagery (`GENERATED · WRONG USE`), and mockup scenes with the real logo placed on them (`MOCKUP · GENERATED SCENE`). A generated image never shows the logo, lettering, the organization's own product, site or people, or a real person. The logo is always placed from the source files with `scripts/place_logo.py`. Workflow and prompts: `build/imagery.md`. Examples not generated come from openly licensed sources (CC0 or public domain) with their source recorded.
+**Generated images inside the book** are allowed for three uses only, each labeled on the page: image-world examples ("Generated example", standing in until real photography exists), wrong-use examples of the banned imagery ("Generated, wrong use"), and mockup scenes with the real logo placed on them ("Mockup, generated scene"). A generated image never shows the logo, lettering, the organization's own product, site or people, or a real person. The logo is always placed from the source files with `scripts/place_logo.py`. Workflow and prompts: `build/imagery.md`. Examples not generated come from openly licensed sources (CC0 or public domain) with their source recorded.
 
 ## 11. Language, spelling and punctuation
 
@@ -137,6 +137,8 @@ The book is read by people who were not in the room. Its language is checked lik
 - **The words the team uses.** A technical term stays in the form people say at work, whichever language it comes from; a translation nobody says is harder than the original. One thing has one name in the whole book: record the pairs in `voice.terms` (`say`, `not`).
 - **Nothing from the workshop.** No "option B", no "the old rule", no "as decided last week". The book states what holds now.
 - **Read aloud by somebody who speaks it.** `python scripts/book_text.py sheet guidelines.html --out check/text.md` puts every sentence on a line of its own, without the layout, and names the ones worth reading twice. That is a list to read, not a pass. When no native speaker has read it, say so in the delivery message.
+- **An edit of the wording changes the wording.** Figures, quotes, names, claims and how strict a rule is stay as they are. "Must" does not become "should" because it reads more kindly. `book_text.py compare` against the version before the edit names both.
+- **Habits of generated text** are listed by the same sheet: a contrast nobody asked for, an opening that only announces, a verdict at the end that repeats the paragraph, sentences that all begin alike, always three examples. In a rule book most contrasts are real ("the logo is placed, not redrawn"). Read each, and never replace them by a search.
 - **Failure it prevents:** a book that is right in every value and that its own team finds tiring, unclear or foreign, and therefore does not open.
 
 - One spelling convention for the whole book (for example American English), stated in the Voice chapter.
@@ -156,7 +158,7 @@ Every restriction the book prints is recorded in `brand.json` under `rules`, wit
 | `decided` | The person who owns the brand said so | who, and the date |
 | `proposed` | This skill's default, or your own suggestion | nothing; it is not a rule yet |
 
-- A `proposed` entry is printed only inside an element marked `data-proposed`, under a visible PROPOSAL label, or not at all. It never appears as a wrong-use tile.
+- A `proposed` entry is printed only inside an element marked `data-proposed`, under a visible "Proposal" label, or not at all. It never appears as a wrong-use tile.
 - Every wrong-use tile carries `data-rule="<id>"` pointing at an entry that is not `proposed`.
 - **Every rule has a reason, printed directly under it** (`why` in the record, `class="why"` on the page): one sentence on what breaks when the rule is not followed. Label it by what it is: Standard, Research or Reason. Not on a page of its own at the end of the chapter, where nobody looks while applying the rule. "Because it looks better" is not a reason; "at this size the counter of the e closes" is.
 - **Taste is called taste.** A decision with no standard behind it is recorded as `decided` and says so. Its reason is what the brand wants to be, not an invented principle.
@@ -248,3 +250,26 @@ The brand shows other logos (customers, partners, sponsors), and others show the
 - This is practice, not legal advice. The organization's own lawyers decide what consent has to say in its country; name the open questions in chapter 14.
 
 **Failure it prevents:** a logo wall with a customer who left last year; a portrait used in an advertisement its owner agreed to for the team page.
+
+## 19. Film
+
+Only for a brand that makes films. The whole of it is in `build/film.md`; this is what a reviewer looks for.
+
+- **Formats are stated with their safe area,** and each safe area with who asks for it and the day it was read.
+- **Four cards, as templates:** title, name, captions, end. Checked with `template_check.py` like every template.
+- **Captions whenever somebody speaks** (WCAG 2.2, 1.2.2), on a solid ground, also as a file; lines, characters and speed stated with their source.
+- **The logo is placed from its file on the end card.** No letters are drawn by an image or video model.
+- **No more than three flashes in a second** (WCAG 2.2, 2.3.1).
+- **People, voices and music have a permission** that covers the place and the time.
+- `python scripts/film_check.py check film.mp4 --brand brand.json` measures a finished film and draws its frames with the safe area.
+- **Failure it prevents:** a name hidden under a button, a film nobody understands with the sound off, a music claim a week after it went out.
+
+## 20. Looks nobody decided
+
+Tools and templates bring a look of their own: labels in spaced capitals, a monospace face for every caption, words joined by middle dots, a black that is almost black, the same soft card around everything. A book made with this skill had them too, whatever the brand was, until version 1.6.
+
+- **The template holds the structure, the brand holds the look.** `python scripts/tokens_export.py brand.json --book tokens.css` gives the pages the brand's colors, faces and lines. Where the record is silent the page stays plain black on white, so that a gap is seen as a gap.
+- **Labels are words,** in sentence case and in the brand's label style. Capitals, spacing and a second face are used when the brand has decided on them, with a reason.
+- **Lines, frames and numbers carry meaning or go.** A line separates two things that would be mistaken for one. A number stands before a step or a rank.
+- `python scripts/look_check.py guidelines.html --brand brand.json` lists what it finds of these. Each one is taken out, or recorded in `looks` with the reason it is this brand's own. The list is this skill's reading of what is common today and it will age; it is a question and never a grade. In an audit, a finding from it is a preference and costs no points.
+- **Failure it prevents:** two brands whose books cannot be told apart with the logos covered.

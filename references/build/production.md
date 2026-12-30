@@ -5,7 +5,7 @@
 ```
 <brand>-brand/
 ├── brand.json          single source of every value; pages and checks read it
-├── tokens.css          generated from brand.json: colors, type scale, spacing, motion tokens
+├── tokens.css          written from brand.json by tokens_export.py --book: colors, faces, lines, motion
 ├── logo/source/        the logo files as delivered, never edited (checksums in logo/CHECKSUMS.txt)
 ├── pages/              one HTML file per page, built from assets/template/
 ├── guidelines.html     all pages in order, with navigation; the live version
@@ -19,7 +19,14 @@ Keep the logo source folder read-only in spirit: anything derived from the logo 
 
 - Page size 1200 × 675 pt (16:9), the same for HTML and PDF. Start every page from `assets/template/page.html` and `assets/template/page.css`.
 - The template marks the parts of a page with data attributes that `scripts/layout_check.py` reads: `data-page`, `data-zone`, `data-figure`, `data-lead`, `data-stage` (an embedded interface), `data-callout` and `data-target`. Keep them on every page you build; the checks depend on them. A rule is an element with `data-rule`, its reason a `class="why"` element inside it or right after it.
-- Read every value from `brand.json` through `tokens.css`. A literal hex value or pixel size in a page is a bug.
+- Read every value from `brand.json` through `tokens.css`. A literal hex value or pixel size in a page is a bug. Write that file before the first page and again after every change of the record:
+
+  ```bash
+  python scripts/tokens_export.py brand.json --book tokens.css
+  ```
+
+  The template has no look of its own. It is black, white and the system's face until this file is there, and the script names what the record does not hold yet.
+- Then make the pages the brand's: how the figure and the text divide the page, how large a title is, what a separator does. The two-column page is a start. A brand of long lists and a brand of large pictures do not get the same one.
 - Embed what the HTML needs (fonts, images as data URIs or relative files in the same folder) so that `guidelines.html` works when opened from disk. Hover and motion examples must work from disk too.
 
 ## PDF
@@ -43,6 +50,7 @@ python scripts/layout_check.py guidelines.html --widths 1280 1440 1920 --brand b
 python scripts/system_check.py guidelines.html --tokens tokens.css --brand brand.json
 python scripts/claims_check.py guidelines.html --brand brand.json
 python scripts/rules_check.py brand.json guidelines.html --tokens tokens.css --why --md check/rules.md
+python scripts/look_check.py guidelines.html --brand brand.json --md check/look.md
 python scripts/motion_curve.py check --brand brand.json
 python scripts/motion_read.py page guidelines.html --reduced
 python scripts/template_check.py templates/ --brand brand.json --sheet check/templates.png --md check/templates.md
@@ -51,9 +59,12 @@ python scripts/text_contrast.py guidelines.html --brand brand.json --md check/co
 python scripts/hover_contrast.py guidelines.html --brand brand.json --strips check/hover --md check/hover.md
 python scripts/chart_check.py guidelines.html --brand brand.json --md check/charts.md
 python scripts/icon_check.py icons/ --md check/icons.md
+python scripts/film_check.py check film.mp4 --brand brand.json --captions film.vtt   # when there is a film
 ```
 
-Mark example copy in the book's pages with `data-copy` so `claims_check.py` reads it; it reads every embedded mockup whole, menus and hidden panels included. With nothing marked and nothing embedded it exits 2: the figures were not checked. Copy that is knowingly not yet published carries `data-placeholder` and a visible PLACEHOLDER label. A value used outside the system on purpose (a wrong-use demo, a reproduced third-party page) sits inside `data-off-system`. A component measure kept outside the spacing scale is a named token in `tokens.css` (or listed in `brand.json` `spacing.componentTokens`); `system_check.py` lists those apart instead of failing them. It also fails when the cover, footers and separators state more than one version (`--version-in` names where else to read), and when a custom property name is declared as two kinds of value. Both rendering checks read each embedded page (an iframe with a local src) once at its own size. `text_contrast.py` measures every rendered text over its real ground against `color.contrast` and `color.never`; text over an image or a gradient is listed as not measured, never guessed. `hover_contrast.py` steps every hover and focus transition from 0% to 100%, one step per display frame at 60 Hz, and measures each character from pixels, so a label that breaks up between two passing end states fails; look at the strip it writes for each failure. A change drawn by a script or landing at once has no steps: it is listed, so look at those by hand. Run it again with `--reduced` when the book states a reduced-motion rule. `rules_check.py` fails when a page prints a recorded rule with an addition the record lacks, or when a stylesheet declares a recorded token at the root with another value. A chart color decided outside the slots is recorded in `color.chart.<ground>.exceptions` with a name and a hex; `chart_check.py` then passes it and notes each use.
+`look_check.py` asks and does not grade: every look it lists is taken out, or gets its reason in `looks` in `brand.json`.
+
+Mark example copy in the book's pages with `data-copy` so `claims_check.py` reads it; it reads every embedded mockup whole, menus and hidden panels included. With nothing marked and nothing embedded it exits 2: the figures were not checked. Copy that is knowingly not yet published carries `data-placeholder` and a visible "Placeholder" label. A value used outside the system on purpose (a wrong-use demo, a reproduced third-party page) sits inside `data-off-system`. A component measure kept outside the spacing scale is a named token in `tokens.css` (or listed in `brand.json` `spacing.componentTokens`); `system_check.py` lists those apart instead of failing them. It also fails when the cover, footers and separators state more than one version (`--version-in` names where else to read), and when a custom property name is declared as two kinds of value. Both rendering checks read each embedded page (an iframe with a local src) once at its own size. `text_contrast.py` measures every rendered text over its real ground against `color.contrast` and `color.never`; text over an image or a gradient is listed as not measured, never guessed. `hover_contrast.py` steps every hover and focus transition from 0% to 100%, one step per display frame at 60 Hz, and measures each character from pixels, so a label that breaks up between two passing end states fails; look at the strip it writes for each failure. A change drawn by a script or landing at once has no steps: it is listed, so look at those by hand. Run it again with `--reduced` when the book states a reduced-motion rule. `rules_check.py` fails when a page prints a recorded rule with an addition the record lacks, or when a stylesheet declares a recorded token at the root with another value. A chart color decided outside the slots is recorded in `color.chart.<ground>.exceptions` with a name and a hex; `chart_check.py` then passes it and notes each use.
 
 Before delivery, audit the finished book with Mode 2 and build the audit PDF. Deliver only when no blocker or major is left open without the person's decision.
 

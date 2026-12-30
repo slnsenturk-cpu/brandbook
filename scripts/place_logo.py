@@ -107,7 +107,7 @@ def main():
     cv2.imwrite(a.out, out)
 
     meta = {'scene': a.scene, 'logo': a.logo, 'logo_sha256': hashlib.sha256(open(a.logo, 'rb').read()).hexdigest(),
-            'corners': dst.tolist(), 'fit': a.fit, 'blend': a.blend, 'label': 'MOCKUP · GENERATED SCENE'}
+            'corners': dst.tolist(), 'fit': a.fit, 'blend': a.blend, 'label': 'Mockup, generated scene'}
     json.dump(meta, open(os.path.splitext(a.out)[0] + '.json', 'w', encoding='utf-8'), indent=1)
     print(f'wrote {a.out}')
 

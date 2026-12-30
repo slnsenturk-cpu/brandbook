@@ -301,6 +301,28 @@
               },
               "source": {
                 "type": "string"
+              },
+              "file": {
+                "description": "font file, or one for each set of letters, relative to brand.json; tokens_export.py --book loads it",
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                ]
+              },
+              "weights": {
+                "type": "string",
+                "description": "weights the file holds, e.g. 100 900"
+              },
+              "fallback": {
+                "type": "string",
+                "description": "what stands in until it loads, e.g. Georgia, serif"
               }
             }
           }
@@ -641,6 +663,10 @@
                   "meaning": {
                     "type": "string",
                     "description": "what the element stands for, in one sentence"
+                  },
+                  "own": {
+                    "type": "string",
+                    "description": "why it is this brand's and would be wrong for another company in the field"
                   }
                 }
               }
@@ -663,6 +689,10 @@
             "board": {
               "type": "string",
               "description": "path of the options board image"
+            },
+            "expected": {
+              "type": "string",
+              "description": "what anybody would propose for this brief, written down before the options were drawn"
             }
           },
           "description": "the visual language: one idea per option, shown at work"
@@ -749,6 +779,10 @@
                   "license": {
                     "type": "string",
                     "description": "license of each family"
+                  },
+                  "own": {
+                    "type": "string",
+                    "description": "why it is this brand's and would be wrong for another company in the field"
                   }
                 }
               }
@@ -771,6 +805,10 @@
             "board": {
               "type": "string",
               "description": "path of the options board image"
+            },
+            "expected": {
+              "type": "string",
+              "description": "what anybody would propose for this brief, written down before the options were drawn"
             }
           },
           "description": "the typeface: the same words in each option"
@@ -835,7 +873,11 @@
                   },
                   "image": {
                     "type": "string",
-                    "description": "photography: generated example, labeled GENERATED · EXAMPLE"
+                    "description": "photography: generated example, labeled as a generated example"
+                  },
+                  "own": {
+                    "type": "string",
+                    "description": "why it is this brand's and would be wrong for another company in the field"
                   }
                 }
               }
@@ -858,6 +900,10 @@
             "board": {
               "type": "string",
               "description": "path of the options board image"
+            },
+            "expected": {
+              "type": "string",
+              "description": "what anybody would propose for this brief, written down before the options were drawn"
             }
           }
         },
@@ -921,7 +967,11 @@
                   },
                   "image": {
                     "type": "string",
-                    "description": "photography: generated example, labeled GENERATED · EXAMPLE"
+                    "description": "photography: generated example, labeled as a generated example"
+                  },
+                  "own": {
+                    "type": "string",
+                    "description": "why it is this brand's and would be wrong for another company in the field"
                   }
                 }
               }
@@ -944,6 +994,10 @@
             "board": {
               "type": "string",
               "description": "path of the options board image"
+            },
+            "expected": {
+              "type": "string",
+              "description": "what anybody would propose for this brief, written down before the options were drawn"
             }
           }
         },
@@ -1007,7 +1061,11 @@
                   },
                   "image": {
                     "type": "string",
-                    "description": "photography: generated example, labeled GENERATED · EXAMPLE"
+                    "description": "photography: generated example, labeled as a generated example"
+                  },
+                  "own": {
+                    "type": "string",
+                    "description": "why it is this brand's and would be wrong for another company in the field"
                   }
                 }
               }
@@ -1030,6 +1088,10 @@
             "board": {
               "type": "string",
               "description": "path of the options board image"
+            },
+            "expected": {
+              "type": "string",
+              "description": "what anybody would propose for this brief, written down before the options were drawn"
             }
           }
         }
@@ -1259,6 +1321,17 @@
             ]
           },
           "description": "corner radii in px by use, e.g. {\"control\": 8}"
+        },
+        "line": {
+          "description": "width of the lines around and between parts of a page, in px; 0 or missing means there are none",
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ]
         }
       }
     },
@@ -1444,6 +1517,219 @@
               }
             }
           }
+        }
+      }
+    },
+    "looks": {
+      "type": "array",
+      "description": "a common look the brand has chosen on purpose, so look_check.py does not ask again",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "why"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "caps",
+              "mono",
+              "dots",
+              "off-black",
+              "one-card",
+              "gradient",
+              "lines",
+              "numbers",
+              "arrows",
+              "one-word",
+              "paper-clay",
+              "black-acid",
+              "stock-face"
+            ]
+          },
+          "why": {
+            "type": "string",
+            "description": "why it is this brand's own"
+          },
+          "by": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "category": {
+      "type": "object",
+      "description": "what the brand's field looks like, from category_scan.py; for the work, not printed in the book",
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "path of category.json"
+        },
+        "date": {
+          "type": "string",
+          "format": "date"
+        },
+        "common": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "what most of them do, in words"
+        },
+        "differs": {
+          "type": "string",
+          "description": "what tells this brand apart from that list"
+        }
+      }
+    },
+    "film": {
+      "type": "object",
+      "description": "how the brand appears in films; film_check.py reads it",
+      "properties": {
+        "use": {
+          "type": "string",
+          "description": "what the brand makes films for, or a sentence that it makes none"
+        },
+        "speech": {
+          "type": "boolean",
+          "description": "false when nobody ever speaks in them"
+        },
+        "formats": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "size"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "where it runs, e.g. Reels"
+              },
+              "size": {
+                "type": "string",
+                "description": "e.g. 1080x1920"
+              },
+              "maxSeconds": {
+                "type": "number"
+              },
+              "safe": {
+                "type": "object",
+                "description": "share of the picture kept free of text and logo on each side, in percent",
+                "properties": {
+                  "top": {
+                    "type": "number"
+                  },
+                  "right": {
+                    "type": "number"
+                  },
+                  "bottom": {
+                    "type": "number"
+                  },
+                  "left": {
+                    "type": "number"
+                  }
+                }
+              },
+              "source": {
+                "type": "string",
+                "description": "who asks for these numbers, and the day they were read"
+              }
+            }
+          }
+        },
+        "captions": {
+          "type": "object",
+          "properties": {
+            "maxLines": {
+              "type": "number"
+            },
+            "maxChars": {
+              "type": "number",
+              "description": "characters in a line"
+            },
+            "maxPerSecond": {
+              "type": "number",
+              "description": "characters in a second"
+            },
+            "minSeconds": {
+              "type": "number"
+            },
+            "maxSeconds": {
+              "type": "number"
+            },
+            "source": {
+              "type": "string"
+            }
+          }
+        },
+        "loudness": {
+          "type": "object",
+          "properties": {
+            "target": {
+              "type": "number",
+              "description": "LUFS"
+            },
+            "tolerance": {
+              "type": "number"
+            },
+            "truePeak": {
+              "type": "number",
+              "description": "dBTP"
+            },
+            "source": {
+              "type": "string"
+            }
+          }
+        },
+        "cards": {
+          "type": "array",
+          "description": "title, name, captions, end: each a template checked with template_check.py",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "file": {
+                "type": "string"
+              },
+              "seconds": {
+                "type": "number",
+                "description": "how long it stands still at least"
+              }
+            }
+          }
+        },
+        "music": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "license": {
+                "type": "string"
+              },
+              "until": {
+                "type": "string",
+                "format": "date"
+              },
+              "proof": {
+                "type": "string",
+                "description": "where the license is kept; not passed on"
+              }
+            }
+          }
+        },
+        "project": {
+          "type": "string",
+          "description": "where the source of each film is kept"
         }
       }
     }

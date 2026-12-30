@@ -69,7 +69,7 @@ An element derived from the logo, or from what the organization does, that gives
 
 It is picked before it is drawn out: two or three ideas on the options board, each on the same surfaces (see `imagery.md`, Visual language).
 
-- **Must:** what it stands for, in one sentence a new colleague can repeat; where the element comes from in the logo, shown; the files it exists in (placed, never redrawn); how it may be cropped (by a frame, from a corner, keeping its recognizable center inside) and scaled (uniformly, never below a stated minimum); where it is used and where it is not; wrong use.
+- **Must:** what it stands for, in one sentence a new colleague can repeat; why it is this brand's and would be wrong for another in its field (`own` on the options board); where the element comes from in the logo, shown; the files it exists in (placed, never redrawn); how it may be cropped (by a frame, from a corner, keeping its recognizable center inside) and scaled (uniformly, never below a stated minimum); where it is used and where it is not; wrong use.
 - **Acceptance:** every use shown in the book is the placed file; the crop example reads as intentional (cut by two edges, not one).
 
 ### 06 Frames and lines
@@ -98,7 +98,7 @@ How areas are marked on a page and in an interface: frames, hairlines, corner de
 
 The parts every deck, report and dashboard is built from: cards, lists, charts, diagrams and slides. Nothing here is new: every value comes from the chapters before it (palette and tints from 03, type scale and tabular figures from 04, frames, lines and tables from 06, icons from 07, portraits from 11, logo forms from 02). The chapter adds no color, no face and no frame type. It decides which existing part does which job, and it shows the wrong use of each, because these are the pages a brand loses first when someone else builds the deck.
 
-Charts and diagrams in the book carry sample data and say so on the figure (`SAMPLE DATA` in the source line). Slides carry only published copy from `voice` in `brand.json`, or copy marked as a placeholder.
+Charts and diagrams in the book carry sample data and say so on the figure ("Sample data" in the source line). Slides carry only published copy from `voice` in `brand.json`, or copy marked as a placeholder.
 
 **Cards**
 
@@ -107,10 +107,10 @@ Charts and diagrams in the book carry sample data and say so on the figure (`SAM
   | Variant | Job | Form | Limit |
   |---|---|---|---|
   | KPI tile | One figure read as a peer of the figures beside it | Its own frame from chapter 06; the figure in the display step with tabular figures, what it measures below it, its boundary in the label face | 2 to 4 in one row, equal widths |
-  | Note | Explains the chart or figure next to it | No frame: a hairline above, a label (NOTE), then the text | One per figure, 40 words |
+  | Note | Explains the chart or figure next to it | No frame: a hairline above, a label (Note), then the text | One per figure, 40 words |
   | Step | One stage of a sequence read in order | One frame per step: the number in the accent, a name, a hairline, one sentence; an open chevron in the accent between steps | 3 to 6 in a row |
   | Comparison | Two or three options side by side | One table: row labels in the label face in the first column, option names as the header, every row running across all options; only the recommended option's column is framed, as the active unit, its name in the accent; never separate boxes, never a fill | 3 columns |
-  | Warning or rule | A condition the reader must not miss, or a rule that governs the slide | A status line (the palette's warning role) beside a label (WARNING, RULE) and one sentence; with no warning role in the palette, the ink line and the label, never a new color | One per slide |
+  | Warning or rule | A condition the reader must not miss, or a rule that governs the slide | A status line (the palette's warning role) beside a label (Warning, Rule) and one sentence; with no warning role in the palette, the ink line and the label, never a new color | One per slide |
   | Highlight | The slide's conclusion, in one sentence | The only filled card: the accent as fill with a text color the contrast matrix rates text-safe on it; where no text color reaches 4.5:1 on the accent, the ink color as fill with the ground color as text | One per slide at most, 20 words |
 
 - **The active unit:** among framed peers, the one the slide is about takes the accent on its frame (border and corner marks); the others keep the neutral frame. One active unit per slide.
@@ -152,13 +152,13 @@ Charts and diagrams in the book carry sample data and say so on the figure (`SAM
 - **One series highlighted:** most charts carry one message, so one series (or one bar) is in slot 1 and all others in slot 2. The highlighted value is labeled in the ink color; the title names what the highlight shows.
 - **Anatomy,** shown as one annotated chart:
   - The **title is the message**, a statement in one line ("Bookings doubled in two years"), never a topic ("Bookings").
-  - Below it, the unit and boundary in the label face (MILLIONS · BEFORE TAX · SAMPLE DATA).
+  - Below it, the unit and boundary in the label face (Millions, before tax. Sample data).
   - **Values the reader can read:** every value labeled at the end of its bar or line, in tabular figures, with one decimal rule per chart; or, where labels would crowd the plot, three to five horizontal hairlines and a labeled axis. A chart with neither is not finished, however good it looks.
   - **Years on the axis,** written in full (2025, not '25), periods as the brand writes them (Q1 2026), category labels level, never turned.
   - Columns and bars start at zero; the zero line is the strong line.
   - Two or more series: a legend beside the plot, swatches in the marks' own fills and order (a gradient mark gets a gradient swatch). Lines may also be named at their ends.
-  - A source line under every chart, in the label face. Sample data says SAMPLE DATA.
-- **Actual and plan:** actual values filled in the series color; plan or forecast values as a dashed outline in the same color, no fill; a vertical divider between the last actual and the first planned period, labeled ACTUAL and PLAN at its top; planned values labeled like actual ones. On a line chart, actual is solid and plan is dashed. The caption repeats what dashed means.
+  - A source line under every chart, in the label face. Sample data says so.
+- **Actual and plan:** actual values filled in the series color; plan or forecast values as a dashed outline in the same color, no fill; a vertical divider between the last actual and the first planned period, labeled Actual and Plan at its top; planned values labeled like actual ones. On a line chart, actual is solid and plan is dashed. The caption repeats what dashed means.
 - **Negatives:** a value below zero hangs below the zero line in its series color; its label carries a true minus sign (−0.3), never brackets, never a red bar alone. The zero line stays strong across the whole plot.
 - **Wrong use (at least six tiles):** a color outside the palette; a fill that reads as extra segments; a highlight that reads as another series; a legend that cannot be matched to the marks; every bar in the accent; default chart styling (gray grid boxes, a value on every gridline, a legend away from the data); bars cut off above zero; two y-axes; a topic as the title; values without labels; years shortened; plan drawn like actual.
 - **Acceptance:** every chart in the book is a form the person decided on, uses only palette slots, has a message title and a source line, and either every value labeled or gridlines with a labeled axis; a legend for two or more series; `scripts/chart_check.py` passes; `check/chart-palette.md` exists for each mode; every wrong-use tile points at a rule with an owner.
@@ -214,12 +214,12 @@ Charts and diagrams in the book carry sample data and say so on the figure (`SAM
 ### 11 Image world
 
 - **Must:**
-  - How every image states what it is (for example a label: PHOTO, RENDER, ILLUSTRATION, with subject and place).
+  - How every image states what it is (for example a label: Photo, Render or Illustration, with subject and place).
   - One page per image type the brand uses (product, detail, material, place, people), each with real examples and the shooting or rendering rules (light, angle, crop, color treatment), taken from the photography direction picked on the options board.
   - Portrait standard if people appear: identical framing, ground, light and treatment; current portraits sorted into "meets the standard" and "to be retaken" with the reason for each.
-  - Reference photos that are not the brand's own are labeled "REFERENCE · NOT [BRAND]".
-  - The stock and generated imagery rule (see `../standards.md`), with a before-and-after example and a wrong-use page of real examples (openly licensed, or generated with `scripts/image_gen.py` and labeled `GENERATED · WRONG USE`).
-  - Where the brand has no photograph of a type yet, a generated example that follows the type's rules, labeled `GENERATED · EXAMPLE` and listed in chapter 14 under Still needed (see `imagery.md`).
+  - Reference photos that are not the brand's own are labeled "Reference, not [brand]".
+  - The stock and generated imagery rule (see `../standards.md`), with a before-and-after example and a wrong-use page of real examples (openly licensed, or generated with `scripts/image_gen.py` and labeled "Generated, wrong use").
+  - Where the brand has no photograph of a type yet, a generated example that follows the type's rules, labeled "Generated example" and listed in chapter 14 under Still needed (see `imagery.md`).
   - A shot list for the first real shoot: subject, framing, where used, which current image it replaces.
   - Considered directions: the photography cards not picked, with their reasons.
 - **Acceptance:** every example is labeled; no image is presented as the brand's own if it is not; every generated image has its sidecar record and appears in `imagery.generated`.
@@ -238,8 +238,9 @@ Charts and diagrams in the book carry sample data and say so on the figure (`SAM
 
 Real surfaces, built with the system, each shown whole.
 
-- **Must:** the website header (at top of page and after scrolling, dark and light) and hero; a presentation cover and one content slide, built from the layouts and the slide logo rule in chapter 09; a social post and the social avatar; an email signature or a document header; one print item if the brand prints. Each annotated with the sizes and files it uses. Physical surfaces (poster, sign, card, packaging, screen in a room) may be shown as mockups: a generated empty scene with the real logo or layout placed by `scripts/place_logo.py`, labeled `MOCKUP · GENERATED SCENE` (see `imagery.md`).
+- **Must:** the website header (at top of page and after scrolling, dark and light) and hero; a presentation cover and one content slide, built from the layouts and the slide logo rule in chapter 09; a social post and the social avatar; an email signature or a document header; one print item if the brand prints. Each annotated with the sizes and files it uses. Physical surfaces (poster, sign, card, packaging, screen in a room) may be shown as mockups: a generated empty scene with the real logo or layout placed by `scripts/place_logo.py`, labeled "Mockup, generated scene" (see `imagery.md`).
 - **The templates,** by occasion (`../standards.md`, section 17): a table of the occasions the person listed with how often each comes, then one page per occasion with its templates at a readable size, what it is for, what it is not for, what the person needs before starting, and the longest text each field takes. Rejected templates go on one Considered directions page with the reason, so nobody proposes them again.
+- **Film,** when the brand makes films (`film.md` and section 19): the formats with their safe areas, one page in time, one page for each of the four cards, captions on three kinds of picture, wrong use. When it makes none, one line on the Contents page says so.
 - **Other companies' logos, and ours at theirs** (section 18): the row of logos with the rule for size and order; the page that is sent to partners; the sponsor's page if the brand sponsors.
 - **Before it goes out:** the table of who approves what and whose permission is needed.
 - **Acceptance for the templates:** `scripts/template_check.py` passes on all of them, and the sheet it draws has been looked at with the person; every occasion on the list has a template or a stated reason; every logo of another company has a source and a permission in `application.partnerLogos`, or a line in chapter 14.

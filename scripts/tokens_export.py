@@ -2,6 +2,7 @@
 """Hand the brand's values to the people who build the site or the app, for light and dark.
 
   tokens_export.py brand.json --out site-tokens/ [--dark '.dark, [data-theme="dark"]'] [--prefix brand]
+  tokens_export.py brand.json --book tokens.css
 
 Reads color.modes, type.scale, type.faces, spacing.steps, shape.radius and motion.tokens from brand.json and writes:
 
@@ -23,6 +24,12 @@ It refuses to pass a set that would break on the first dark page:
   - text on its ground under 4.5:1 (WCAG 2.2, 1.4.3), a focus ring under 3:1 (WCAG 2.2, 1.4.11)
 The files are written either way, so the values can be seen; the exit code says whether to send them.
 Exit 0: complete. Exit 1: something to fix. Exit 2: brand.json has no color.modes, nothing was exported.
+
+--book writes the one file the book's own pages read (assets/template/page.css): the brand's colors, faces, lines and
+motion under the template's names, so the book looks like the brand and not like the template. Colors come from
+color.modes, or from the roles in color.palette when there are no modes yet; faces from type.faces by their role
+(display or heading, text or body, label), with the font file when it is recorded. What the record does not hold is
+named, and the template keeps its plain fallback for it. Exit 1 when the ground, the text or the text face is missing.
 """
 import argparse, json, os, re, sys
 
@@ -126,14 +133,86 @@ def dtcg(modes, siz, b):
     return d
 
 
+# the template's name: the roles that can fill it, the best first (color.modes, then palette roles)
+BOOK = [('--ink', 'text', 'ink'), ('--paper', 'ground', 'paper', 'background'), ('--muted', 'muted', 'secondary text', 'text secondary'),
+        ('--hairline', 'line', 'hairline', 'border'), ('--accent', 'primary', 'accent', 'brand')]
+FACES = [('--font-text', 'text', 'body'), ('--font-display', 'display', 'heading', 'headline', 'title'), ('--font-label', 'label', 'caption', 'data')]
+
+
+def palette_roles(b):
+    """{role: hex} from color.palette when the record has no modes yet. A role may name several: "text, line"."""
+    o = {}
+    for c in (b.get('color') or {}).get('palette') or []:
+        for r in re.split(r'[,;/]', str(c.get('role') or '') if isinstance(c, dict) else ''):
+            if r.strip() and c.get('hex'):
+                o.setdefault(r.strip().lower(), c['hex'].upper())
+    return o
+
+
+def book_css(b, base, out):
+    """(css, names not set). Paths of font files are written relative to the file."""
+    modes, bad = modes_of(b)
+    modes = modes or {'light': palette_roles(b)}
+    first = 'light' if 'light' in modes else next(iter(modes))
+    other = next((m for m in modes if m != first), None)
+    low = {m: {str(k).lower(): v for k, v in r.items()} for m, r in modes.items()}
+    lack, faces, root, dark = list(bad), [], [], []
+    for n, *want in BOOK:
+        v = next((low[first][r] for r in want if r in low[first]), None)
+        root += [f'  {n}: {v};'] if v else []
+        lack += [] if v else [f'{n} (role {want[0]})']
+        d = next((low[other][r] for r in want if r in low[other]), None) if other else None
+        dark += [f'{n}: {d};'] if d else []
+    kinds = {}
+    for f in (b.get('type') or {}).get('faces') or []:
+        if not f.get('name'):
+            continue
+        for r in re.split(r'[,;/]', str(f.get('role') or 'text')):
+            kinds.setdefault(r.strip().lower(), f)
+        for one in [f['file']] if isinstance(f.get('file'), str) else f.get('file') or []:  # one file, or one for each set of letters
+            src = os.path.relpath(os.path.join(base, one), os.path.dirname(os.path.abspath(out))).replace(os.sep, '/')
+            faces.append(f'@font-face {{ font-family: "{f["name"]}"; src: url("{src}"); font-weight: {f.get("weights", "100 900")}; font-display: block; }}')
+    for n, *want in FACES:
+        f = next((kinds[r] for r in want if r in kinds), None)
+        if f:
+            mono = 'mono' in f['name'].lower()
+            root.append(f'  {n}: "{f["name"]}", {f.get("fallback") or ("ui-monospace, monospace" if mono else "system-ui, sans-serif")};')
+        elif n == '--font-text':
+            lack.append('--font-text (a face with the role text)')
+    for want, n in ((('display', 'h1', 'heading', 'title'), '--weight-display'), (('label', 'caption'), '--weight-label')):
+        w = next((x.get('weight') for x in (b.get('type') or {}).get('scale') or [] if any(k in str(x.get('name', '')).lower() for k in want) and x.get('weight')), None)
+        root += [f'  {n}: {w};'] if w else []
+    line = (b.get('shape') or {}).get('line')
+    if line is not None:
+        root.append(f'  --line: {line:g}px;' if isinstance(line, (int, float)) else f'  --line: {line};')
+    root += [f'  {k if k.startswith("--") else "--" + slug(k)}: {v};' for k, v in mc.tokens_of(b.get('motion')).items()]
+    name = (b.get('brand') or {}).get('name', '') if isinstance(b.get('brand'), dict) else b.get('name', '')
+    css = (f'/* {name}: the book\'s values, written by scripts/tokens_export.py --book from brand.json. Change brand.json and write it again. */\n'
+           + ''.join(x + '\n' for x in faces) + ':root {\n' + '\n'.join(root) + '\n}\n' + (f'.page.dark {{ {" ".join(dark)} }}\n' if dark else ''))
+    return css, lack
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('brand')
-    ap.add_argument('--out', required=True)
+    ap.add_argument('--out', help='folder for the site\'s files')
+    ap.add_argument('--book', help='write tokens.css for the book\'s own pages to this path')
     ap.add_argument('--dark', default='.dark, [data-theme="dark"]', help='the selector the site puts its dark mode on')
     ap.add_argument('--prefix', default='brand', help='put before every name, so no token shares a name with one of the site or of Tailwind')
     a = ap.parse_args()
     b = json.load(open(a.brand, encoding='utf-8'))
+    if not a.out and not a.book:
+        ap.error('give --out for a site or --book for the book')
+    if a.book:
+        css, lack = book_css(b, os.path.dirname(os.path.abspath(a.brand)), a.book)
+        os.makedirs(os.path.dirname(os.path.abspath(a.book)), exist_ok=True)
+        open(a.book, 'w', encoding='utf-8').write(css)
+        for x in lack:
+            print(f'NOT SET  {x}: the page keeps the template\'s plain fallback')
+        need = [x for x in lack if x.startswith(('--ink', '--paper', '--font-text'))]
+        print(f'wrote {a.book}' + (', the book still shows the template where a value is missing' if need else ''))
+        if not a.out:
+            sys.exit(1 if need else 0)
     modes, bad = modes_of(b)
     if not modes:
         print('NOT EXPORTED: brand.json has no color.modes. A palette names colors; a site needs to know which one is the text, the ground and the line, in light and in dark')

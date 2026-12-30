@@ -15,7 +15,7 @@ Service, picked from the environment (first match):
 Force one with --service openai|gemini. With neither key, use `prompts`.
 
 Every image is written with a sidecar .json (service, model, prompt, date, use) so the
-book can label it GENERATED and the source record stays complete. The API key is never
+book can label it as generated and the source record stays complete. The API key is never
 written anywhere. Without --yes, `run` stops after the plan.
 """
 import argparse, base64, datetime, json, os, sys, urllib.request, urllib.error
@@ -139,7 +139,7 @@ def main():
             name = j['id'] if len(imgs) == 1 else f"{j['id']}-{i}"
             open(os.path.join(a.out, name + '.png'), 'wb').write(data)
             meta = {'id': name, 'use': j['use'], 'service': service, 'model': model, 'prompt': j['prompt'],
-                    'date': datetime.date.today().isoformat(), 'label': 'GENERATED'}
+                    'date': datetime.date.today().isoformat(), 'label': 'Generated example' if j['use'] == 'image-world' else 'Generated, wrong use' if j['use'] == 'wrong-use' else 'Mockup, generated scene'}
             json.dump(meta, open(os.path.join(a.out, name + '.json'), 'w', encoding='utf-8'), indent=1)
             made += 1
             print(f'  {name}.png')

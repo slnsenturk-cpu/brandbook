@@ -38,7 +38,7 @@ LABELS = {'decided': 'Brand decision', 'measured': 'Measured', 'standard': 'Stan
           'why': 'Reason', 'page': 'page', 'common': 'Everywhere', 'parts': 'When to use what', 'useFor': 'Use it for', 'notFor': 'Not for',
           'instead': 'Take instead', 'supplied': 'You need', 'limits': 'Limits'}
 # working notes: they belong to the project, not to everyone who uses the brand
-PRIVATE = ('openItems', 'conflicts', 'directions', 'skill', 'rules')
+PRIVATE = ('openItems', 'conflicts', 'directions', 'skill', 'rules', 'category', 'looks')
 PAGES_PER_FILE = 15
 MAX_FILES = 200  # more than this and the Claude app does not take the upload
 FONT_EXT = ('.woff', '.woff2', '.ttf', '.otf')
@@ -255,9 +255,11 @@ def build(a):
     pub = {k: v for k, v in b.items() if k not in PRIVATE}
     if isinstance(pub.get('brand'), dict):
         pub['brand'] = {k: v for k, v in pub['brand'].items() if k != 'decisionOwners'}
-    if isinstance(pub.get('application'), dict):  # where a permission is kept is nobody's business outside the project
-        pub['application'] = {k: [{x: y for x, y in r.items() if x != 'proof'} if isinstance(r, dict) else r for r in v] if isinstance(v, list) else v
-                              for k, v in pub['application'].items()}
+    for part in ('application', 'film'):  # where a permission is kept is nobody's business outside the project
+        if not isinstance(pub.get(part), dict):
+            continue
+        pub[part] = {k: [{x: y for x, y in r.items() if x != 'proof'} if isinstance(r, dict) else r for r in v] if isinstance(v, list) else v
+                     for k, v in pub[part].items()}
     json.dump(pub, open(os.path.join(out, 'assets', 'brand.json'), 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
     json.dump(recs, open(os.path.join(out, 'assets', 'rules.json'), 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
     if a.tokens:

@@ -16,6 +16,8 @@ Ask for all of these in one message, listing only what the person has not alread
 | Product photography, renders, team portraits | The Image world chapter shows real examples | Write the rules, mark examples as "to be shot", produce a shot list |
 | The language the book is written in, and who reads it aloud before delivery | The language standard (`../standards.md`, section 11) needs a native speaker | Write in the language of the request; say in the delivery message that nobody has read it aloud |
 | What the organization announces in a normal year, and how often; whose logos it shows | The templates of chapter 13 start from the occasions, not from formats | Propose a list of occasions and mark it as a proposal |
+| Six to ten names the brand's customers compare it with, and who the owner looks at | A direction can only be shown to differ from something (section 4) | Take the names from the strategy and the site, say which ones you added |
+| Whether the brand makes films, for what and where they run | `film.md` | Leave film out and say so on the Contents page |
 | Who decides what (brand owner, legal, product) | Claims and decisions need an owner | Ask once; record "owner unknown" next to anything that needs one |
 
 ## 2. Measure the logo
@@ -47,10 +49,28 @@ If there is a live site, open it and record in `brand.json`:
 
 If a draft content document disagrees with the live site, the live site's published claim is the usable one; record the disagreement under `conflicts` with both quotes and where each comes from.
 
-## 4. Write `brand.json` before any page
+## 4. Look at the field
+
+Ask three people to design for the same kind of company and they come back with the same three ideas: the category has already had them. Nobody notices while looking at one brand. So look at the others first.
+
+```bash
+python scripts/category_scan.py read options/names.json --out options/category
+python scripts/category_scan.py compare options/category/category.json --brand brand.json
+```
+
+- **The names come from the person.** Six to ten: the ones customers compare them with, then the ones everybody in the field knows. Add one or two from outside the field that solve the same problem, when there are any.
+- `read` measures the first screen of each site: ground, main color, faces, corners, how much of it is picture, with the address and the date. `sheet.png` shows them side by side. A site that does not answer is listed as not read; look at it by hand or leave it out, and never fill in what it probably looks like.
+- **Then look yourself** and write into `seen` what no script measures: what the pictures show, what the headlines promise, which shape comes back. One sentence each, with the names it is true for.
+- `compare` says what most of them share and which of them the brand's own colors and faces come close to. A near color is no fault. The brand had it first, or it is in the logo; then something else has to tell the two apart, and the options board says what.
+- Read the page itself and not a summary of it, and write down the day. A site changes, and next year somebody will ask.
+- It is a picture of today, made to find room in. It is not a ranking, and the book never prints it: the photographs show other companies' work.
+
+Record in `brand.json` under `category` where the file is and, once the direction is picked, what makes this brand different from that list, in one sentence.
+
+## 5. Write `brand.json` before any page
 
 `brand.json` is the single source of every value the book states. Start it now with what you measured and collected; every page reads from it, and every check reads from it. See `assets/brand.schema.json` for the structure. Record each decision with its date and who made it; record each open question under `openItems` with an owner.
 
-## 5. Agree the scope
+## 6. Agree the scope
 
-Show the person, in one short message: what you measured, what is missing, which chapters you can build fully, which will be drafts, and the first decisions you need from them. Wait for their answer before building.
+Show the person, in one short message: what you measured, what most of the field has in common, what is missing, which chapters you can build fully, which will be drafts, and the first decisions you need from them. Wait for their answer before building.

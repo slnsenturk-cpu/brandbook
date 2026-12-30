@@ -1,0 +1,28 @@
+/* The cards of a film: title, name, captions, end. Structure only, like page.css: colors and faces come from
+   tokens.css (python scripts/tokens_export.py brand.json --book tokens.css). Text stays inside the safe area:
+   the padding of the card is what the platform asks for at the top, right, bottom and left (269, 65, 672, 65 px
+   for 14, 6, 35 and 6 percent) and a little more, so no letter touches the line. */
+:root {
+  --ink: #000000; --paper: #FFFFFF; --muted: #595959; --accent: var(--ink);
+  --font-text: system-ui, sans-serif; --font-display: var(--font-text); --font-label: var(--font-text);
+  --weight-display: 600; --weight-label: 500;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.card { width: 1080px; height: 1920px; padding: 300px 96px 712px; position: relative; overflow: hidden;
+  background: var(--paper); color: var(--ink); font-family: var(--font-text); display: flex; flex-direction: column; }
+.wide { width: 1920px; height: 1080px; padding: 96px 144px; }
+.card h1 { font: var(--weight-display) 128px/1.05 var(--font-display); margin: 0; text-wrap: balance; }
+.card p { margin: 0; font-size: 48px; line-height: 1.3; }
+.wide h1 { font-size: 160px; } .wide p { font-size: 64px; }
+.shot { background: #7A7A7A; }                                   /* the filmed picture goes here */
+.low { justify-content: flex-end; } .mid { justify-content: center; gap: 48px; }
+.name { align-self: flex-start; background: var(--paper); color: var(--ink); padding: 24px 32px; }
+.name b { display: block; font: var(--weight-display) 56px/1.15 var(--font-display); }
+.name span { display: block; font-size: 40px; line-height: 1.3; margin-top: 8px; }
+/* captions stand on a solid ground, so they can be read on any picture; two lines at most */
+.captions { text-align: center; text-wrap: balance; }
+.captions span { background: var(--paper); color: var(--ink); font-size: 52px; line-height: 1.5; font-weight: 600; padding: 6px 16px;
+  box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.wide .captions span { font-size: 60px; }
+.end img { width: 620px; height: auto; display: block; }

@@ -28,13 +28,16 @@ brandbook/
 │   ├── standards.md             the shared standard: logo sizes, header, composition rules,
 │   │                            wrong use, tables, contrast, motion, claims, imagery, language,
 │   │                            where a rule comes from, charts, icons, slides and exported decks,
-│   │                            when to use what, templates, other companies' logos and permissions
-│   ├── build/intake.md          what to collect and measure before building
+│   │                            when to use what, templates, other companies' logos and permissions,
+│   │                            film, looks nobody decided
+│   ├── build/intake.md          what to collect and measure before building, the brand's field included
 │   ├── build/chapters.md        the 14 chapters, each with what it must contain and how it is accepted
-│   ├── build/imagery.md         direction options from visual language to photography; generated examples,
+│   ├── build/imagery.md         would another company get the same answer; direction options from visual language
+│   │                            to photography; generated examples,
 │   │                            wrong-use images and mockups, with the real logo placed
 │   ├── build/motion.md          from the brand's adjectives to durations and curves, as options shown moving; how much
 │   │                            moves, by how often it is seen; readers who asked for less motion
+│   ├── build/film.md            formats and safe areas, title, name, caption and end cards, people and music
 │   ├── build/brand-skill.md     the approved book as a skill for agents
 │   ├── build/production.md      files, page template, PDF export, the check loop
 │   ├── audit/process.md         how to read and measure a delivered book
@@ -60,9 +63,13 @@ brandbook/
 │   ├── audit_pdf.py             the audit as one PDF: every finding beside its page, every place it names outlined
 │   ├── motion_curve.py          motion from the brand's character: options shown moving, curves drawn with frames, tokens checked
 │   ├── motion_read.py           reads how a page moves, or a recording; what still moves for a reader who asked for less motion
+│   ├── category_scan.py         photographs and measures the first screens of the brand's field; what most share, what the brand is near
+│   ├── look_check.py            the looks a tool brings and nobody decided: spaced capitals, monospace labels, one card for everything
+│   ├── film_check.py            a reference film cut into its shots; a finished film: size, captions, loudness, flashes, safe area
 │   ├── template_check.py        size, reading floor, edge, logo, colors and longest text of every template; all of them on one picture
-│   ├── book_text.py             every sentence on a sheet to read aloud; what differs between the published book and its source
-│   ├── tokens_export.py         the brand's values for a site or an app, light and dark: CSS, Tailwind, shadcn/ui, Design Tokens Format
+│   ├── book_text.py             every sentence on a sheet to read aloud, habits of generated text named; what differs between the
+│   │                            published book and its source, figures and strictness first
+│   ├── tokens_export.py         the brand's values for the book's own pages (--book), and for a site or an app: CSS, Tailwind, shadcn/ui, Design Tokens
 │   ├── single_file.py           the book as one HTML file, opened alone with the network off and compared with the original
 │   ├── brand_skill.py           builds the brand's own skill from brand.json and the book, and checks it
 │   ├── share_package.py         zips the HTML book with every file it uses, then opens it to prove nothing is missing
@@ -70,7 +77,7 @@ brandbook/
 │   ├── image_gen.py             generates images with OpenAI or Gemini, or writes the prompts
 │   └── place_logo.py            places the real logo file on a mockup scene, in perspective
 ├── assets/
-│   ├── template/                page.html and page.css with the data attributes the checks read
+│   ├── template/                page.html and page.css with the data attributes the checks read; film/: the four cards of a film
 │   ├── brand-skill/             the template and the two small scripts a brand's own skill starts with
 │   └── brand.schema.json        the shape of brand.json, the single source of every value
 └── tests/                       a generic fixture and test per script fix (repository only, not in the release zip)
@@ -119,7 +126,7 @@ Audit: attach the guideline PDF, and the agency's logo files if you have them, a
 
 ### What happens next
 
-Build: Claude shows two or three directions for each area that is still open, first the visual
+Build: Claude looks at the companies you are compared with, then shows two or three directions for each area that is still open, first the visual
 language and the typeface, then icons, illustration and photography, and says what each one costs.
 You pick, and the book is built chapter by chapter. How the brand moves is picked the same way, from options that play side by side. Claude stops for your review after every round.
 
@@ -174,12 +181,32 @@ python scripts/icon_check.py icons/ --canvas 24 --stroke 2 --angles 0 45 90
 python scripts/deck_compare.py deck.pptx --canvas canvas/ --texts texts.json --min-pt 12 --label-pt 10 --label-font "<label face>"
 python scripts/audit_pdf.py audit/ --out audit.pdf
 python scripts/share_package.py guidelines.html --out guidelines-share.zip
+python scripts/tokens_export.py brand.json --book tokens.css
+python scripts/look_check.py guidelines.html --brand brand.json
+python scripts/category_scan.py read names.json --out options/category
+python scripts/category_scan.py compare options/category/category.json --brand brand.json
+python scripts/film_check.py beats reference.mp4 --out film/reference
+python scripts/film_check.py check film.mp4 --brand brand.json --captions film.vtt
 python scripts/direction_board.py icons --out options/icons --sets lucide phosphor:bold tabler:1.5
 python scripts/direction_board.py render options/directions.json --out options/board.html --png options/board.png
 python scripts/image_gen.py plan imagery/jobs.json
 python scripts/image_gen.py run imagery/jobs.json --out imagery/generated --yes
 python scripts/place_logo.py scene.png logo/source/lockup.svg --corners "x1,y1 x2,y2 x3,y3 x4,y4" --out mockup.png
 ```
+
+## What changed in v1.6
+
+A book made with this skill could look like the skill. Four additions, each from one question: is this the brand's, or did it come with the tool?
+
+- **The page template has no look of its own.** Until now every book started with spaced capitals over the title, a monospace face for labels and an almost-black, whatever the brand was. The template now holds structure only. `tokens_export.py --book tokens.css` gives it the brand's colors, faces, lines and motion from `brand.json`; what the record does not hold stays plain black on white and is named. **A book already built keeps its look:** the change is in the template, not in your pages. To take it over, write `tokens.css` anew and replace `page.css`.
+- **`look_check.py` (new)** lists the looks a tool brings and nobody decided, thirteen of them, on the book, a board, a template or a page on the web. Each is taken out or recorded in `looks` with the reason it is this brand's own. It asks and does not grade, and in an audit its findings are preferences.
+- **Would another company get the same answer?** Every visual language and typeface on the options board now says why it would be wrong for a competitor (`own`), beside what anybody would have proposed (`expected`), and the script names an option that does not.
+- **The field is looked at first.** `category_scan.py` (new) opens the first screen of six to ten companies the brand is compared with, records ground, main color, faces, corners and picture share with address and date, says what most of them share and what the brand comes close to. The options board shows it above the options. A site that does not answer is listed as not read, never guessed.
+- **Film.** `references/build/film.md` (new): formats with safe areas and who asks for them, the title, name, caption and end cards as templates (`assets/template/film/`), captions, people, voices, music. `film_check.py` (new) cuts a reference into its shots to talk about it in numbers, and measures a finished film: size, length, captions, loudness, flashes, first picture, and a sheet of frames with the safe area drawn in. It needs ffmpeg, which `setup_check.py` names and never insists on.
+- **Text that sounds generated.** `book_text.py sheet` names its habits (a contrast nobody asked for, an opening that only announces, a verdict that repeats the paragraph, sentences that begin alike, always three examples) in English and Turkish. They are places to look: on a real book of 193 pages most of the contrasts it found were right. `book_text.py compare` now also says when an edit made a rule stricter or looser.
+- **Smaller:** `template_check.py` reads a safe area with four different sides (`data-safe`) and a card that carries no logo on purpose (`data-no-logo`). Labels in the guides are words now ("Generated example", not capitals with a dot). `brand.schema.json` documents `looks`, `category`, `film`, `shape.line` and font files.
+
+Ideas, with thanks: naming the default looks and asking whether a similar brief would give the same answer come from Anthropic's [frontend-design](https://github.com/anthropics/skills) skill; reading a reference edit as a beat sheet, looking at contact sheets and keeping the project beside the film from Corey Haines' [video](https://github.com/coreyhaines31/marketingskills) skill; reading sources in full before concluding from ByteDance's [deep-research](https://github.com/bytedance/deer-flow) skill; protecting figures, quotes and strength while editing, and several habits of generated text, from [humanizer](https://github.com/blader/humanizer). The words, values and code here are this repository's own; nothing is copied from them.
 
 ## What changed in v1.5.1
 

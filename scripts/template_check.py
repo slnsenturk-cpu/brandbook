@@ -15,8 +15,11 @@ Checked on the rendered template:
              --seen-at is the width it is seen at, --floor the smallest size that may reach the eye (both are this
              skill's proposals; the brand can record its own under application.seenAt and application.floorPx)
   edge       no text closer to the edge than --safe, none cut off, none outside the canvas. Text that is cut on
-             purpose (a card that leaves the picture) carries data-cut-ok, small print the law asks for data-small
-  logo       the logo is there once, placed from a file (an img or svg from the logo folder, or data-logo), not typed
+             purpose (a card that leaves the picture) carries data-cut-ok, small print the law asks for data-small.
+             A canvas whose sides differ (a vertical film under an app's buttons) says so: data-safe="14% 6% 35% 6%",
+             top, right, bottom, left, in percent or px
+  logo       the logo is there once, placed from a file (an img or svg from the logo folder, or data-logo), not typed.
+             A piece of a longer one that carries the logo elsewhere (a film's name card) says so: data-no-logo="why"
   color      every color is in the palette or a recorded tint (skipped on data-photo and data-other-brand)
   filled     no text runs out of its box. Fill it with the longest real words, not with short ones: data-longest="..."
              on a text holds the longest text it is made for, and the check puts it in and measures again
@@ -64,7 +67,7 @@ fill => {
     if (!(el instanceof SVGElement) && (el.scrollWidth > el.clientWidth + 2 || el.scrollHeight > el.clientHeight + Math.max(4, parseFloat(cs.fontSize) * .25)) && el.clientWidth && cs.display !== 'inline')
       over.push(nm(el));
   });
-  return {w: R.width, h: R.height, size: root.dataset.size || '', occasion: root.dataset.template || '', texts, logos, colors, over, longest: root.querySelectorAll('[data-longest]').length};
+  return {w: R.width, h: R.height, size: root.dataset.size || '', safe: root.dataset.safe || '', noLogo: root.dataset.noLogo || '', occasion: root.dataset.template || '', texts, logos, colors, over, longest: root.querySelectorAll('[data-longest]').length};
 }
 """
 
@@ -74,6 +77,13 @@ def hex_of(v):
     if not m or (m.group(4) and float(m.group(4)) < 1):
         return None   # a see-through color is judged where it is mixed, by eye and by text_contrast.py
     return '#' + ''.join(f'{round(float(x)):02X}' for x in m.groups()[:3])
+
+
+def sides(v, w, h):
+    """[top, right, bottom, left] in px from '14% 6% 35% 6%' or '64px'."""
+    p = v.split()
+    p = (p * 4)[:4] if len(p) in (1, 2) else p + p[1:2] if len(p) == 3 else p[:4]
+    return [float(x.rstrip('%px')) * ((h if i % 2 == 0 else w) / 100 if x.endswith('%') else 1) for i, x in enumerate(p)]
 
 
 def main():
@@ -128,16 +138,22 @@ def main():
                 for t in d['texts']:
                     if t['px'] * k < floor - .05 and not t['small']:
                         small.setdefault(round(t['px'], 1), t)
-                    side = min(t['x'], t['y'], d['w'] - t['x'] - t['w'], d['h'] - t['y'] - t['h'])
+                    gaps = (t['y'], d['w'] - t['x'] - t['w'], d['h'] - t['y'] - t['h'], t['x'])  # top, right, bottom, left
+                    side = min(gaps)
                     if t['cut']:
                         continue
                     if side < -1:
                         fails.append(f'edge: "{t["t"]}" is cut off by the edge{tag}')
+                    elif d['safe']:
+                        fails += [f'edge: "{t["t"]}" is {g:.0f} px from the {k_}, {s_:.0f} is the least there{tag}'
+                                  for g, s_, k_ in zip(gaps, sides(d['safe'], d['w'], d['h']), ('top', 'right side', 'bottom', 'left side')) if g < s_ - 1]
                     elif side < safe - 1:
                         fails.append(f'edge: "{t["t"]}" is {side:.0f} px from the edge, {safe:g} is the least{tag}')
                 if not full:
                     fails += [f'readable: "{t["t"]}" is {px:g} px and reaches the eye at {px * k:.1f} px ({floor:g} is the least)' for px, t in sorted(small.items())]
-                    if len(d['logos']) != 1:
+                    if d['noLogo'] and not d['logos']:
+                        notes.append(f'no logo here: {d["noLogo"]}')
+                    elif len(d['logos']) != 1:
                         fails.append('logo: ' + ('none found. Place it from its file, or mark it data-logo' if not d['logos'] else f'{len(d["logos"])} logos: {", ".join(d["logos"][:4])}'))
                     if pal:
                         bad = {}

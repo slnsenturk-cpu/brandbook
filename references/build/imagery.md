@@ -13,6 +13,20 @@ After the logo is measured (intake) and before any chapter is written, the perso
 - What it gives up, in the same reason when it matters. The person picks better when the cost is on the card.
 - The best fit marked `"recommended": true`, so an unattended run has a pick and an attended one has a recommendation.
 
+### Would another company get the same answer?
+
+A direction that would suit any company in the field is not a direction yet. It is what comes first to everybody, and to a tool before anybody else. Three steps, in this order, for visual language and typography, and wherever else it helps:
+
+1. **Write down what anybody would propose** for this brief before drawing anything: the motif, the color, the kind of picture, the face. One or two sentences under `expected` in the area. The scan of the field (`intake.md`, section 4) has most of it already.
+2. **Draw, then put another name on it.** Take the logo off and imagine a competitor's in its place. When nothing would be wrong, start again. When something would be wrong, that is the reason the option exists: write it under `own`, as a fact about the brand and not as a wish ("The shelf numbers are the shop's own; no other shop has them").
+3. **Ask for the same thing without the brand's name.** Write the brief again with the name and the logo left out and see what comes. An option that comes out of both briefs belongs to neither.
+
+An expected answer can be right. A bank may be blue because its owner wants to be read as a bank. Then its reason says so, and the difference has to come from somewhere else on the card.
+
+The board prints `expected` beside the row and `own` on the card, and the script names an option without one. Then run `python scripts/look_check.py options/board.html`: it lists the devices that turn up on every generated page (labels in spaced capitals, a monospace face for captions, the same soft card everywhere). Take out what nobody chose.
+
+**One bold thing.** Of the parts of a direction, one is the thing people remember; the others are quiet. Before the board goes out, take one device away from every option. If it is not missed, leave it out.
+
 ### Visual language
 
 The one idea that makes a piece recognizable with the logo covered. It is the most argued decision in a book, and the one most often made by looking at a single beautiful picture.
@@ -53,11 +67,11 @@ python scripts/direction_board.py icons --out options/icons --sets lucide phosph
 ### Photography
 
 - Each direction is a card: light, framing, subject, color grade, and a strip of grade swatches.
-- Generated examples are added only when an image API key is set and the person says yes to the credits (principle 9): tell them the count and the service first. They are labeled `GENERATED · EXAMPLE` on the board and follow every rule under "Writing prompts" below. With no key, or no yes, the cards stand alone.
+- Generated examples are added only when an image API key is set and the person says yes to the credits (principle 9): tell them the count and the service first. They are labeled "Generated example" on the board and follow every rule under "Writing prompts" below. With no key, or no yes, the cards stand alone.
 
 ### The board and the pick
 
-Write `options/directions.json` (brand colors, the measured traits, the palette and the areas of this sitting with their options), then:
+Write `options/directions.json` (brand colors, the measured traits, the palette and the areas of this sitting with their options; `"category"` with the path of `category.json` puts the field above them), then:
 
 ```bash
 python scripts/direction_board.py render options/directions.json --out options/board.html --png options/board.png
@@ -74,9 +88,9 @@ The skill can generate three kinds of image for the book. In every one of them t
 
 | Use | What it is for | Where it goes |
 |---|---|---|
-| `image-world` | Examples of the brand's image rules when the brand has no photo of that type yet | Chapter 10, labeled `GENERATED · EXAMPLE` |
+| `image-world` | Examples of the brand's image rules when the brand has no photo of that type yet | Chapter 10, labeled "Generated example" |
 | `wrong-use` | Real examples of the imagery the brand never uses (the banned list) | The Image world wrong-use page |
-| `mockup-scene` | An empty surface (poster, screen, card, sign) for the logo and layouts to be placed on | Chapter 13 In use, labeled `MOCKUP` |
+| `mockup-scene` | An empty surface (poster, screen, card, sign) for the logo and layouts to be placed on | Chapter 13 In use, labeled "Mockup" |
 
 ### Before generating
 
@@ -115,5 +129,5 @@ Never ask the model to draw the logo, the wordmark or the brand's lettering into
 
 - Look at every image before it goes into the book. Reject it if it contains text or letter-like marks, a logo, an identifiable person, a recognizable real product or place, or anything that contradicts the brand's own facts.
 - Keep each image's sidecar `.json` (service, model, prompt, date). Add the image to `imagery.generated` in `brand.json`.
-- Label it on the page: `GENERATED · EXAMPLE` for image-world, `GENERATED · WRONG USE` for wrong-use tiles, `MOCKUP · GENERATED SCENE` for mockups. The label is part of the figure, in the label face.
+- Label it on the page: "Generated example" for image-world, "Generated, wrong use" for wrong-use tiles, "Mockup, generated scene" for mockups. The label is part of the figure, in the brand's label style and the book's language.
 - Generated image-world examples are placeholders for real photography: list each one in chapter 14 under **Still needed**, with the shot that replaces it.
