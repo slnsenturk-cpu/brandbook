@@ -45,7 +45,7 @@ If there is a live site, open it and record in `brand.json`:
 - `voice.publishedClaims`: every factual claim, quoted word for word, with the page it is on and the date you read it.
 - Colors and fonts actually in use (from the rendered page, not from guesses).
 - The header and hero as they are today.
-- How it moves: `python scripts/motion_read.py page <address>` lists the durations and curves in use, what moves on its own, and with `--reduced` what a reader who asked for less motion still sees moving. It goes on the motion board beside the options (`motion.md`).
+- How it moves: `python scripts/motion_read.py page <address>` lists the durations and curves in use, what moves on its own, what scrolling moves, whether the site takes the wheel, which titles end up under the header, and with `--reduced` what a reader who asked for less motion still sees moving. It goes on the motion board beside the options (`motion.md`).
 
 If a draft content document disagrees with the live site, the live site's published claim is the usable one; record the disagreement under `conflicts` with both quotes and where each comes from.
 

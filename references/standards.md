@@ -26,6 +26,9 @@ The website header is where the logo is seen most. Specify it completely:
 - The same logo file in both states and both modes; identical sizes in dark and light.
 - Navigation labels, status and switches keep their size; only the bar and the logo change.
 - The change animates with a motion token.
+- **The space left under the bar.** A link inside the page brings its title to the top edge of the window, and a bar that stays there covers it. State the space the page keeps free: the height of the bar after scrolling plus one step of the spacing scale, in whole pixels, and again below the breakpoint when the bar has another height there. It goes into the site as `scroll-padding-top` on the page and into `brand.json` as `logo.header.scrolled.anchorPx`. It also helps a reader who moves through the page with the keyboard: WCAG 2.2, 2.4.11 (level AA) asks that the part in focus is not hidden completely, and the W3C lists scroll-padding as a way to meet it (technique C43). `motion_read.py page <address>` jumps to every linked title and names the ones the bar covers.
+
+**Failure it prevents:** a contents list where every click seems to land one paragraph too far.
 
 ## 3. Composition rules
 
@@ -91,6 +94,7 @@ Rules worth stating, each a proposal until the person agrees (`build/motion.md`,
 - motion confirms an action or shows a change of state, never decorates; what a person sees all day moves least;
 - one movement at a time in one area, and nothing around it changes place;
 - nothing moves on its own except a live status; what does so for more than five seconds beside other content can be paused, stopped or hidden (a standard: WCAG 2.2, 2.2.2);
+- the browser scrolls the page, and scrolling moves nothing but the page; an exception names its place and what it tells (`motion.scroll`);
 - with `prefers-reduced-motion` nothing travels, grows, turns or blurs; color and opacity still change. `motion_read.py page <page> --reduced` checks it;
 - the focus ring appears at once; no motion above `--slow` in the interface.
 

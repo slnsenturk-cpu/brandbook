@@ -1,4 +1,4 @@
-"""Tests for the script fixes in v1.4.1, v1.4.2, v1.4.3, v1.5 and v1.6, for setup_check.py, hover_contrast.py, motion_curve.py,
+"""Tests for the script fixes in v1.4.1, v1.4.2, v1.4.3, v1.5, v1.6 and v1.7, for setup_check.py, hover_contrast.py, motion_curve.py,
 motion_read.py, brand_skill.py, tokens_export.py, single_file.py, book_text.py and template_check.py. Run from the repository root:
 
   python -m unittest discover tests
@@ -757,6 +757,100 @@ class MotionRead(unittest.TestCase):
 
     def test_nothing_to_read_is_not_a_pass(self):
         self.assertEqual(self.page('claims-clean.html').returncode, 2)
+
+    PAGE = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Example</title><style>body{margin:0;font:16px/1.5 sans-serif}'
+            'section{height:900px;padding:40px;box-sizing:border-box}%s</style></head><body>%s' +
+            ''.join('<section id="s%d"><h2>Part %d</h2><p>Text of the part</p></section>' % (i, i) for i in range(1, 6)) + '<script>%s</script></body></html>')
+    TURNS = "addEventListener('scroll',()=>a.style.transform=`translateX(${scrollY/4}px) rotate(${scrollY/20}deg)`)"
+    BOX = '#a{position:fixed;left:80px;top:300px;width:120px;height:120px;background:#ccc}'
+
+    def scrolled(self, css='', body='', script='', *more, **brand):
+        """Runs the script on a page of five screens; brand=... is written to a brand.json beside it."""
+        tmp = tempfile.mkdtemp()
+        try:
+            f = os.path.join(tmp, 'page.html')
+            with open(f, 'w', encoding='utf-8') as h:
+                h.write(self.PAGE % (css, body, script))
+            if brand:
+                with open(os.path.join(tmp, 'brand.json'), 'w', encoding='utf-8') as h:
+                    json.dump(brand, h)
+                more += ('--brand', os.path.join(tmp, 'brand.json'))
+            return run('motion_read.py', 'page', f, *more)
+        finally:
+            shutil.rmtree(tmp)
+
+    def test_what_a_script_moves_while_the_page_is_scrolled(self):
+        r = self.scrolled(self.BOX, '<div id="a"></div>', self.TURNS, '--reduced')
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertRegex(r.stdout, r'STILL MOVES  div#a: 25 px sideways and 5 degrees for every 100 px')
+        r = self.scrolled(self.BOX, '<div id="a"></div>', self.TURNS)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('MOVES WITH THE PAGE  div#a', r.stdout)
+        self.assertNotIn('NOT READ', r.stdout)
+
+    def test_what_a_scroll_timeline_moves(self):
+        css = self.BOX + '#a{animation:go linear both;animation-timeline:scroll()}@keyframes go{to{transform:translateX(900px)}}'
+        r = self.scrolled(css, '<div id="a"></div>', '', '--reduced')
+        if 'fits its screen' in r.stdout or 'a: ' not in r.stdout:
+            self.skipTest('this Chromium has no scroll timeline')
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('STILL MOVES  div#a', r.stdout)
+
+    def test_a_part_that_goes_by_at_another_speed(self):
+        r = self.scrolled('#a{width:300px;height:200px;background:#ccc}', '<section><div id="a"></div></section>',
+                          "addEventListener('scroll',()=>a.style.transform=`translateY(${scrollY*.4}px)`)", '--reduced')
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("40 px beside the page's own speed", r.stdout)
+
+    def test_what_stands_still_or_changes_once_is_not_a_movement(self):
+        css = ('header{position:fixed;top:0;left:0;right:0;height:80px;background:#fff}header.small{height:56px}html{scroll-padding-top:72px}'
+               '.side{position:sticky;top:100px;width:200px;height:120px;background:#ccc}p{opacity:.2;transition:opacity 200ms linear}p.on{opacity:1}')
+        r = self.scrolled(css, '<header id="h"><a href="#s3">Part 3</a></header><section style="height:1800px"><div class="side">Stays</div></section>',
+                          "addEventListener('scroll',()=>{h.classList.toggle('small',scrollY>100);document.querySelectorAll('p').forEach(p=>p.classList.toggle('on',p.getBoundingClientRect().top<700))})",
+                          '--reduced')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('nothing in it moves on top of that', r.stdout)
+        self.assertNotIn('UNDER THE HEADER', r.stdout)
+
+    def test_an_exception_needs_its_reason(self):
+        bar = '<div id="a" style="position:fixed;top:0;left:0;height:4px;width:0;background:#000" data-scroll-ok="%s"></div>'
+        move = "addEventListener('scroll',()=>a.style.width=scrollY/40+'%')"
+        r = self.scrolled('', bar % 'shows how far one has read', move, '--reduced')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('kept on purpose  div#a', r.stdout)
+        self.assertEqual(self.scrolled('', bar % '', move, '--reduced').returncode, 1)
+
+    def test_a_page_that_takes_the_wheel(self):
+        own = ("let t=0,y=0;addEventListener('wheel',e=>{e.preventDefault();t=Math.min(3000,t+e.deltaY)},{passive:false});"
+               "(function k(){y+=(t-y)*.08;if(Math.abs(t-y)>.5)scrollTo(0,y);requestAnimationFrame(k)})()")
+        r = self.scrolled('', '', own, motion={'scroll': {'page': 'native', 'drives': []}})
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('TAKES THE WHEEL', r.stdout)
+        self.assertIn('NOT AS DECIDED', r.stdout)
+
+    def test_a_page_that_draws_its_own_scrolling_is_not_a_pass(self):
+        r = self.scrolled('html,body{height:100%;overflow:hidden}', '', "addEventListener('wheel',e=>{e.preventDefault();document.body.style.marginTop=-e.deltaY+'px'},{passive:false})", '--reduced')
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn('not a pass', r.stdout)
+
+    def test_the_owner_decided_that_scrolling_moves_nothing(self):
+        args = (self.BOX, '<div id="a"></div>', self.TURNS)
+        r = self.scrolled(*args, motion={'scroll': {'page': 'native', 'drives': []}})
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('scrolling moves nothing, and it moves div#a', r.stdout)
+        r = self.scrolled(*args, motion={'scroll': {'page': 'native', 'drives': [{'what': 'the box', 'tells': 'a place'}]}})
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_a_title_under_the_header(self):
+        css = 'header{position:fixed;top:0;left:0;right:0;height:72px;background:#fff}section{padding-top:8px}'
+        head = '<header><a href="#s3">Part 3</a></header>'
+        r = self.scrolled(css, head)
+        self.assertIn('UNDER THE HEADER  a link to #s3', r.stdout)
+        self.assertIn('at least 72 px', r.stdout)
+        r = self.scrolled(css, head, logo={'header': {'scrolled': {'barPx': 72, 'anchorPx': 88}}})
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('NOT AS DECIDED', r.stdout)
+        self.assertNotIn('UNDER THE HEADER', self.scrolled(css + 'html{scroll-padding-top:88px}', head).stdout)
 
     def test_a_recording_gives_back_the_movement_it_shows(self):
         try:

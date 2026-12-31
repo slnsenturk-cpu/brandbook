@@ -36,7 +36,7 @@ The one page a new designer reads first: what the brand is for, in the organizat
   - **Construction and clear space:** stated as a multiple of a measured unit of the logo (usually the cap height of the wordmark), drawn over the actual file.
   - **Gap between mark and wordmark,** as measured.
   - **One minimum size,** in whole pixels for screen and in millimeters for print, tested on letters and outline strokes.
-  - **Sizes on real surfaces:** the website header (at top of page and after scrolling), favicon, app icon, social avatar, with the whole pixel sizes.
+  - **Sizes on real surfaces:** the website header (at top of page and after scrolling, and the space left under it for a title that a link jumps to), favicon, app icon, social avatar, with the whole pixel sizes.
   - **Color versions:** full color on dark, full color on light, one-color dark, one-color light, and when each is used.
   - **Wrong use:** at least six tiles (stretched, recolored, rotated, effects added, rearranged, on a busy ground, too small, outlined).
 - **Acceptance:** every size the chapter states is a whole pixel value; every form shown is a placed file whose checksum matches; the Which-form table has no empty cells.
@@ -90,9 +90,10 @@ How areas are marked on a page and in an interface: frames, hairlines, corner de
   - The character the brand moves with, the brand's own words it comes from, and the reason, as picked on the motion board (`motion.md`).
   - Motion tokens: durations and easing curves, named, with values, each curve drawn with its frames (`scripts/motion_curve.py draw`; see `../standards.md`, Motion tokens).
   - How much moves, by how often it is seen; a short list of motion rules (what moves, what never moves, what a reader who asked for less motion sees). `motion.md`, sections 5 and 6.
+  - What happens when the page scrolls, as two decisions of the owner: whether the browser or the site scrolls it, and what scrolling moves, where and to tell what (`motion.scroll`; `motion.md`, When the page scrolls).
   - The components that move, each with trigger, change, easing, duration and reduced-motion behavior: buttons, links, navigation link, header on scroll, navigation panel, theme switch, accordion, any brand-specific moment.
   - In HTML, every motion example plays on its own in a loop with a visible Replay control. In the PDF, show start and end states and say so.
-- **Acceptance:** every duration and every easing curve in the book is a token; `motion_curve.py check` passes; `motion_read.py page guidelines.html --reduced` finds nothing that still moves; every "live" example plays without a hidden gesture.
+- **Acceptance:** every duration and every easing curve in the book is a token; `motion_curve.py check` passes; `motion_read.py page guidelines.html --reduced` finds nothing that still moves, scrolled or not; every "live" example plays without a hidden gesture.
 
 ### 09 Data, diagrams and components
 

@@ -133,6 +133,10 @@
                 },
                 "logoPx": {
                   "type": "integer"
+                },
+                "anchorPx": {
+                  "type": "integer",
+                  "description": "space the page keeps free above a title that a link jumps to: the bar after scrolling plus one step of the spacing scale. In CSS: scroll-padding-top. motion_read.py page --brand compares a page with it"
                 }
               }
             },
@@ -147,6 +151,10 @@
                 },
                 "logoPx": {
                   "type": "integer"
+                },
+                "anchorPx": {
+                  "type": "integer",
+                  "description": "the same below the breakpoint, when the bar has another height there"
                 }
               }
             }
@@ -520,6 +528,49 @@
             "array"
           ],
           "description": "durations and easing curves, as {\"--fast\": \"150ms\", \"--settle\": \"cubic-bezier(.2, 0, 0, 1)\"} or as a list of {name, value}"
+        },
+        "scroll": {
+          "type": "object",
+          "description": "what happens when the page scrolls, decided by the brand owner; motion_read.py page --brand compares a page with it",
+          "properties": {
+            "page": {
+              "enum": [
+                "native",
+                "smoothed"
+              ],
+              "description": "native: the browser scrolls. smoothed: the site takes the wheel and moves the page in its own time"
+            },
+            "drives": {
+              "type": "array",
+              "description": "what scrolling moves; an empty list means nothing",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "what": {
+                    "type": "string",
+                    "description": "the part and the place"
+                  },
+                  "tells": {
+                    "type": "string",
+                    "description": "what the movement says: an answer, a place, a state, or the same thing moved"
+                  },
+                  "reduced": {
+                    "type": "string",
+                    "description": "what a reader who asked for less motion sees instead"
+                  }
+                }
+              }
+            },
+            "why": {
+              "type": "string"
+            },
+            "by": {
+              "type": "string"
+            },
+            "date": {
+              "type": "string"
+            }
+          }
         },
         "rules": {
           "type": "array",

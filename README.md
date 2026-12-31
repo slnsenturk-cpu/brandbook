@@ -62,7 +62,7 @@ brandbook/
 │   ├── deck_compare.py          an exported .pptx against the approved slides: text, fonts, render, sizes in points
 │   ├── audit_pdf.py             the audit as one PDF: every finding beside its page, every place it names outlined
 │   ├── motion_curve.py          motion from the brand's character: options shown moving, curves drawn with frames, tokens checked
-│   ├── motion_read.py           reads how a page moves, or a recording; what still moves for a reader who asked for less motion
+│   ├── motion_read.py           reads how a page moves, also while it is scrolled, or a recording; what still moves for a reader who asked for less motion
 │   ├── category_scan.py         photographs and measures the first screens of the brand's field; what most share, what the brand is near
 │   ├── look_check.py            the looks a tool brings and nobody decided: spaced capitals, monospace labels, one card for everything
 │   ├── film_check.py            a reference film cut into its shots; a finished film: size, captions, loudness, flashes, safe area
@@ -164,7 +164,7 @@ python scripts/rules_check.py brand.json guidelines.html --why
 python scripts/motion_curve.py propose --words calm precise --json options/motion.json
 python scripts/motion_curve.py board options/motion.json --out options/motion.html
 python scripts/motion_curve.py check --brand brand.json
-python scripts/motion_read.py page https://example.com
+python scripts/motion_read.py page https://example.com --brand brand.json
 python scripts/motion_read.py page guidelines.html --reduced
 python scripts/motion_read.py video recording.mp4 --brand brand.json
 python scripts/template_check.py templates/ --brand brand.json --sheet check/templates.png
@@ -193,6 +193,16 @@ python scripts/image_gen.py plan imagery/jobs.json
 python scripts/image_gen.py run imagery/jobs.json --out imagery/generated --yes
 python scripts/place_logo.py scene.png logo/source/lockup.svg --corners "x1,y1 x2,y2 x3,y3 x4,y4" --out mockup.png
 ```
+
+## What changed in v1.7
+
+The motion check never scrolled. A page where things travel and turn while one scrolls passed as still, also for a reader who had asked for less motion. One fault fixed and two decisions added, all three about scrolling.
+
+- **`motion_read.py page` scrolls through the page.** It names what scrolling moves (whatever moves it: a script or the browser's own scroll timeline), what a script moves when it is reached or all the time, a site that takes the wheel, and a page that draws its own scrolling and cannot be read. With `--reduced` any of it that still moves fails. Pinned and sticky parts, a header that changes once, and changes of color and opacity are not findings. **Expect new findings on a page that passed before.** A part that must move to say what it says carries `data-scroll-ok="why"`. Reading takes about a second for each screen of the page, at most 40 places on a long one (`--screens`).
+- **Two questions for the brand owner.** Does the browser scroll the page or does the site? Does scrolling move anything, where and to tell what? The answers go into `motion.scroll`, chapter 08 prints them, and `motion_read.py page <address> --brand brand.json` says where a site differs from them. The proposal is that the browser scrolls and scrolling moves nothing. Books without `motion.scroll` are not affected.
+- **The space under the header.** The header standard now also states how much room is left under the bar, so that a title is not hidden when a link jumps to it (`logo.header.scrolled.anchorPx`, `scroll-padding-top`). The same script jumps to every linked title and names the ones the bar covers.
+
+Ideas, with thanks: respecting the reader's setting, `sticky` instead of a script that holds the page, and leaving touch, keyboard and nested scrolling to the browser are also advice in the documentation of [Lenis](https://github.com/darkroomengineering/lenis), a library that smooths scrolling. The words, values and code here are this repository's own; nothing is copied from it.
 
 ## What changed in v1.6
 
