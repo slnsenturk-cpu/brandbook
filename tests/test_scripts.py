@@ -1,5 +1,5 @@
-"""Tests for the script fixes in v1.4.1, v1.4.2, v1.4.3, v1.5, v1.6 and v1.7, for setup_check.py, hover_contrast.py, motion_curve.py,
-motion_read.py, brand_skill.py, tokens_export.py, single_file.py, book_text.py and template_check.py. Run from the repository root:
+"""Tests for the script fixes in v1.4.1, v1.4.2, v1.4.3, v1.5, v1.6, v1.7 and v1.8, for setup_check.py, hover_contrast.py, motion_curve.py,
+motion_read.py, brand_skill.py, tokens_export.py, single_file.py, book_text.py, template_check.py, logo_sizes.py and design_md.py. Run from the repository root:
 
   python -m unittest discover tests
 
@@ -1333,6 +1333,188 @@ class BookTokens(unittest.TestCase):
             self.assertTrue(os.path.exists(out))
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertIn('NOT SET  --ink', r.stdout)
+
+
+def svg(d, name, path):
+    return write(d, name, f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="#101418" fill-rule="evenodd" d="{path}"/></svg>')
+
+
+@unittest.skipUnless(HAVE_PW and HAVE_PIXELS, 'needs playwright, numpy and pillow')
+class LogoSizes(unittest.TestCase):
+    RING = 'M12 12h40v40H12zM22 22v20h20V22z'
+    STRIPES = 'M0 0h64v6H0zM0 9h64v6H0zM0 18h64v6H0zM0 27h64v6H0zM0 36h64v6H0zM0 58h64v6H0z'
+
+    def sizes(self, d, file, px, *more):
+        out, js = os.path.join(d, 'sizes.png'), os.path.join(d, 'sizes.json')
+        brand = write(d, 'brand.json', json.dumps({'logo': {'minimum': {'px': px}}}))
+        r = run('logo_sizes.py', file, '--out', out, '--json', js, '--brand', brand, *more)
+        return r, out, json.load(open(js, encoding='utf-8')) if os.path.exists(js) else None
+
+    def test_open_mark_holds_and_the_picture_is_written(self):
+        with tempfile.TemporaryDirectory() as d:
+            r, out, res = self.sizes(d, svg(d, 'ring.svg', self.RING), 16)
+            with open(out, 'rb') as f:
+                self.assertEqual(f.read(4), b'\x89PNG')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(set(res[0]['at'].values()), {'holds'})
+        self.assertAlmostEqual(res[0]['thinnest_line'], 10 / 64, delta=.01)
+        self.assertIn('a round frame cuts nothing off', r.stdout)
+        self.assertIn('every file holds there', r.stdout)
+
+    def test_fine_lines_need_more_than_the_recorded_minimum(self):
+        with tempfile.TemporaryDirectory() as d:
+            r, _, res = self.sizes(d, svg(d, 'stripes.svg', self.STRIPES), 16)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertNotEqual(res[0]['at']['16'], 'holds')
+        self.assertEqual(res[0]['at']['48'], 'holds')
+        self.assertGreater(res[0]['smallest_px'], 16)
+        self.assertIn('NOT AS RECORDED  logo.minimum.px is 16', r.stdout)
+
+    def test_round_frame_cuts_the_corners(self):
+        with tempfile.TemporaryDirectory() as d:
+            r, _, res = self.sizes(d, svg(d, 'corners.svg', 'M4 4h56v56H4zM16 16v32h32V16z'), 96)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('CUT  a round frame', r.stdout)
+        self.assertNotIn('NOT AS RECORDED', r.stdout)
+        self.assertAlmostEqual(res[0]['circle']['fits'], .71, delta=.02)
+
+    def test_a_file_that_shows_nothing_is_not_read(self):
+        with tempfile.TemporaryDirectory() as d:
+            r, out, res = self.sizes(d, svg(d, 'empty.svg', ''), 16)
+            self.assertFalse(os.path.exists(out))
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn('NOT READ', r.stdout)
+        self.assertIsNone(res)
+
+    def test_the_ground_given_with_a_file_is_recorded(self):
+        with tempfile.TemporaryDirectory() as d:
+            _, _, res = self.sizes(d, svg(d, 'ring.svg', self.RING) + '@#FAFAF7', 16)
+        self.assertEqual(res[0]['ground'], '#FAFAF7')
+
+
+class DesignMd(unittest.TestCase):
+    def design(self, d, change=None, *more):
+        with open(os.path.join(FIX, 'brand-modes.json'), encoding='utf-8') as f:
+            b = json.load(f)
+        b.update(change or {})
+        out = os.path.join(d, 'DESIGN.md')
+        r = run('design_md.py', write(d, 'brand.json', json.dumps(b)), '--out', out, *more)
+        with open(out, encoding='utf-8') as f:
+            return r, f.read()
+
+    def test_complete_record_gives_light_and_dark_values(self):
+        with tempfile.TemporaryDirectory() as d:
+            r, text = self.design(d)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        light, dark = text.split('  light:')[1].split('  dark:')
+        self.assertIn('text: "#101418"', light)
+        self.assertIn('text: "#FAFAF7"', dark)
+        for value in ('fontSize: 40px', '"control": 8px', '"16": 16px', 'duration: 150ms'):
+            self.assertIn(value, text)
+        self.assertNotIn('## Not decided', text)
+
+    def test_what_is_not_decided_is_named_and_not_invented(self):
+        with tempfile.TemporaryDirectory() as d:
+            r, text = self.design(d, {'shape': {}})
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('NOT DECIDED  the corners (shape.radius)', r.stdout)
+        self.assertIn('the corners (shape.radius)', text.split('## Not decided')[1])
+        self.assertNotIn('\nrounded:', text)
+
+    def test_only_decided_rules_for_the_surface_go_in(self):
+        rules = [{'id': 'a', 'rule': 'Buttons name the action.', 'source': 'decided', 'why': 'People scan.'},
+                 {'id': 'b', 'rule': 'Posters use one picture.', 'source': 'decided', 'surfaces': ['print']},
+                 {'id': 'c', 'rule': 'Cards have no shadow.', 'source': 'proposed', 'by': 'Jane Example'}]
+        with tempfile.TemporaryDirectory() as d:
+            r, text = self.design(d, {'rules': rules, 'names': [{'name': 'ExampleFlow', 'not': ['Example Flow']}]})
+            _, printed = self.design(d, {'rules': rules}, '--surfaces', 'print')
+        self.assertIn('- Buttons name the action. People scan. (decided by the brand)', text)
+        self.assertNotIn('Posters', text)
+        self.assertIn('Posters', printed)
+        self.assertNotIn('shadow', text)
+        self.assertNotIn('Jane', text)
+        self.assertIn('1 proposal left out', r.stdout)
+        self.assertIn('Write **ExampleFlow**, never "Example Flow".', text)
+
+    def test_low_contrast_fails(self):
+        with open(os.path.join(FIX, 'brand-modes.json'), encoding='utf-8') as f:
+            color = json.load(f)['color']
+        color['modes']['light']['text'] = '#C8C8C8'
+        with tempfile.TemporaryDirectory() as d:
+            r, _ = self.design(d, {'color': color})
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('FAIL  ', r.stdout)
+
+    def test_a_file_from_somebody_else_is_kept_and_its_own_is_replaced(self):
+        with tempfile.TemporaryDirectory() as d:
+            write(d, 'DESIGN.md', 'Our own notes')
+            r, text = self.design(d)
+            self.assertEqual((r.returncode, text), (2, 'Our own notes'))
+            os.remove(os.path.join(d, 'DESIGN.md'))
+            self.design(d)
+            r, text = self.design(d, {'spacing': {'steps': [12]}})
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('"12": 12px', text)
+
+    def test_record_without_colors_writes_nothing(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = os.path.join(d, 'DESIGN.md')
+            r = run('design_md.py', write(d, 'brand.json', '{"name": "Example"}'), '--out', out)
+            self.assertFalse(os.path.exists(out))
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+
+
+class ProductNames(unittest.TestCase):
+    def words(self, text):
+        names = [{'name': 'ExampleFlow', 'not': ['Example Flow', 'Exampleflow', 'Flow']}, {'name': 'Example Core Plus', 'not': ['Example Core']}]
+        with tempfile.TemporaryDirectory() as d:
+            return run('banned_words.py', write(d, 'page.html', text), '--brand', write(d, 'brand.json', json.dumps({'names': names})))
+
+    def test_wrong_spelling_and_wrong_capitals_are_found(self):
+        r = self.words('<p>Example Flow is here.</p>\n<p>Try Exampleflow today.</p>')
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('page.html:1  "Example Flow"', r.stdout)
+        self.assertIn('page.html:2  "Exampleflow"', r.stdout)
+
+    def test_right_spelling_and_other_words_pass(self):
+        r = self.words('<p>ExampleFlow keeps the flow of a workflow.</p>')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_wrong_spelling_inside_the_right_one_is_not_a_finding(self):
+        r = self.words('<p>Example Core Plus is here.</p>\n<p>Example Core is not.</p>')
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertNotIn('page.html:1', r.stdout)
+        self.assertIn('page.html:2  "Example Core"', r.stdout)
+
+
+class Surfaces(unittest.TestCase):
+    def places(self, *places, book=True):
+        with open(os.path.join(FIX, 'brand-record.json'), encoding='utf-8') as f:
+            b = json.load(f)
+        b['application'] = dict(b.get('application') or {}, surfaces=list(places))
+        with tempfile.TemporaryDirectory() as d:
+            return run('rules_check.py', write(d, 'brand.json', json.dumps(b)), *([os.path.join(FIX, 'record-clean.html')] if book else []))
+
+    def test_used_place_with_a_page_passes(self):
+        r = self.places({'name': 'Invoice', 'used': 'yes', 'page': '2'}, {'name': 'Van', 'used': 'no'}, {'name': 'Stand', 'used': 'planned'},
+                        {'name': 'Badge', 'used': 'yes', 'open': 'waits for the supplier'})
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('places: 2 used, 1 not used, 1 planned', r.stdout)
+
+    def test_used_place_without_a_page_fails(self):
+        r = self.places({'name': 'Invoice', 'used': 'yes', 'howOften': 'daily'}, book=False)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('Invoice: the brand uses it (daily) and no page shows it', r.stdout)
+
+    def test_page_the_book_does_not_have_fails(self):
+        r = self.places({'name': 'Invoice', 'used': 'yes', 'page': '999'})
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('Invoice: page 999 is recorded for it and the book has no such page', r.stdout)
+
+    def test_unknown_answer_fails(self):
+        r = self.places({'name': 'Invoice', 'used': 'maybe'})
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('"used" must be yes, no or planned', r.stdout)
 
 
 if __name__ == '__main__':
