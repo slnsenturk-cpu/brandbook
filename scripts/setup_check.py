@@ -18,10 +18,10 @@ import argparse, importlib.util, json, os, shutil, sys
 PACKAGES = [
     ('playwright', 'playwright', 'layout_check, system_check, text_contrast, hover_contrast, claims_check, '
                                  'direction_board, logo_inspect, place_logo, audit_pdf, share_package, motion_curve, motion_read, '
-                                 'single_file, book_text, template_check, look_check, category_scan'),
-    ('cv2', 'opencv-python', 'place_logo, audit_pdf, motion_read'),
-    ('numpy', 'numpy', 'logo_inspect, place_logo, hover_contrast, motion_read, single_file, film_check'),
-    ('PIL', 'pillow', 'logo_inspect, deck_compare, hover_contrast, motion_read, single_file, book_text, category_scan, film_check'),
+                                 'single_file, book_text, template_check, look_check, category_scan, logo_sizes'),
+    ('cv2', 'opencv-python', 'place_logo, audit_pdf, motion_read, logo_sizes'),
+    ('numpy', 'numpy', 'logo_inspect, place_logo, hover_contrast, motion_read, single_file, film_check, logo_sizes'),
+    ('PIL', 'pillow', 'logo_inspect, deck_compare, hover_contrast, motion_read, single_file, book_text, category_scan, film_check, logo_sizes'),
     ('markdown', 'markdown', 'audit_pdf'),
 ]
 # (command, the package it comes in, scripts that need it)

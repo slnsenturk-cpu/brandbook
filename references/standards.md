@@ -9,7 +9,8 @@ Contents: 1 Logo sizes · 2 Header standard · 3 Composition rules · 4 Wrong-us
 ## 1. Logo sizes
 
 - **Whole pixels only.** Every screen size the book states is a whole pixel value. Use `scripts/logo_inspect.py --heights` to get the whole pixel width for each whole pixel height.
-- **One minimum,** the same on every ground, tested on letters and outline strokes (decorative fine detail is not expected to resolve). State it in px for screen and in mm for print.
+- **One minimum,** the same on every ground, tested on letters and outline strokes (decorative fine detail is not expected to resolve). State it in px for screen and in mm for print. `scripts/logo_sizes.py` draws every form at its true size and enlarges it without smoothing; the number is chosen from that picture, and the picture goes on the page beside the number.
+- **The profile picture is checked in a circle.** Most networks cut it round. The file for it holds the mark at a size whose corners stay inside; the same script says how large that is.
 - **Sizes on real surfaces are stated, not implied:** header (top of page and after scrolling), favicon, app icon, social avatar, presentation cover, document header.
 - **Failure it prevents:** a minimum that differs by ground makes dark and light versions of the same layout differ; decimals cannot be applied; a minimum tested on decorative detail comes out absurdly large and pushes every layout to oversize the logo.
 
@@ -277,3 +278,44 @@ Tools and templates bring a look of their own: labels in spaced capitals, a mono
 - **Lines, frames and numbers carry meaning or go.** A line separates two things that would be mistaken for one. A number stands before a step or a rank.
 - `python scripts/look_check.py guidelines.html --brand brand.json` lists what it finds of these. Each one is taken out, or recorded in `looks` with the reason it is this brand's own. The list is this skill's reading of what is common today and it will age; it is a question and never a grade. In an audit, a finding from it is a preference and costs no points.
 - **Failure it prevents:** two brands whose books cannot be told apart with the logos covered.
+
+## 21. Names of products and sub-brands
+
+An organization that grows gives names to things, and each name arrives with a wish for a logo of its own. Without a decision the brand has six small logos after three years, and its customers know none of them.
+
+- **Ask first what has a name today:** products, services, programs, events, teams, companies that belong to it. Write the list as people really write them, all spellings included.
+- **Does it need a name?** A name has to be learned, and somebody has to teach it. Where a plain word says what the thing is ("the mobile app"), the plain word is the better name.
+- **Then four decisions for each, made by the owner:**
+
+  | Question | The common answers |
+  |---|---|
+  | How is it written? | with the brand's name before it, or alone; its capitals; how an ending is attached in a language that has endings |
+  | Does it have a logo? | none, the name is set in the brand's typeface; the brand's logo with the name beside it; a mark of its own |
+  | Which comes first when both are there? | the order, which one is larger, the distance between them |
+  | What replaces an old name? | the old name, the new one, and the date |
+
+- **Show it, do not describe it.** Three arrangements (the brand alone with the product as text, both side by side, each on its own) with the real logo file, the longest and the shortest name, in a site header, on an app icon and on a slide. One pick for all products is easier to keep than one for each; an exception gets its reason.
+- A name beside the logo is a new file, made once and approved like any other form. It is never typed beside the logo by the person who needs it.
+- Record each under `names` in `brand.json`. `python scripts/banned_words.py --brand brand.json guidelines.html` then finds every wrong spelling, capitals included, and `design_md.py` passes the right one to the people who build the product.
+- When there is one name only, that is an answer too. Say it in one line in chapter 02: "The brand has one name. Products are called by what they do."
+- **Failure it prevents:** a product page that spells its own product three ways; a partner who does not know which of two logos is the company.
+
+## 22. Where the brand appears
+
+- **The list comes from the person, in the intake round** (`build/intake.md`, section 2), and is recorded under `application.surfaces`: each place with yes, no or planned, how often, and the page that shows it. The book covers what is used and is silent on the rest, and it says so: one table at the start of chapter 13 names both.
+- **A place that is used has a page,** or a line in chapter 14 with who makes it and when. `scripts/rules_check.py` compares the list with the book.
+- **Each place asks its own question,** and the page answers that one: from how far is it read (sign, stand, vehicle, screen in a room); what can the material hold (stitching, engraving, a stamp, one-color print: thinnest line and narrowest gap from `scripts/logo_sizes.py`); who fills it in and in which program (letter, invoice, name badge, signature); who cuts or covers it (a round profile picture, a phone's status bar).
+- A number the brand cannot know is the supplier's: the smallest line a printer holds, the size of a stand. Name who has to be asked instead of printing a number from memory.
+- **Failure it prevents:** twelve pages on vehicles for a company without a car, and nothing on the invoice it sends four hundred times a month.
+
+## 23. After the book
+
+A book is right on the day it is approved. What decides whether it is used is what happens in the months after.
+
+- **What changes first.** List what carries the old look and put it in an order with the owner: what most people see and what costs nothing comes first (site, profile pictures, signatures, templates), what costs money when it wears out (signs, vehicles, printed stock). Nothing is thrown away for the book alone, unless the owner says so.
+- **Who looks after it.** One role that answers questions, decides exceptions and holds the files. A book without one is answered by whoever is asked.
+- **When it is looked at again.** A date, and what is done on it: take the last ten pieces that went out, lay them beside the book and count which rule was broken how often. A rule that one person broke needs a word with that person. A rule that everybody breaks is unknown or wrong: change the place where it is written, or change the rule.
+- Questions that came twice are missing pages. Write them down when they come, and bring them on that day.
+- Record all three under `upkeep`. They stand on one page in chapter 14, and the same page names the book's version and where the newest one is.
+- The order and the rhythm are this skill's proposal until the owner agrees.
+- **Failure it prevents:** two looks side by side for years; a book nobody opens after the launch because its first exception was never answered.

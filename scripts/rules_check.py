@@ -47,6 +47,8 @@ blocks; only declarations at the root (:root, html, body, outside @media and oth
 compared, because a declaration on another selector is a scoped override (a light mode, a tile)
 the record does not cover. Values are compared after lowercasing, collapsing spaces and expanding
 #abc to #aabbcc.
+Where the brand appears (only when application.surfaces is recorded): every place has a name and "used" as yes,
+no or planned; a place that is used names a page the book has, or says in "open" why there is none yet.
 Prints the proposals still open, so they can be shown to the person in one round.
 Exit 1 when any check fails.
 """
@@ -224,6 +226,26 @@ def token_differences(b, html, tokens_path):
     return rec, seen, found
 
 
+def surfaces(b, pages):
+    """(failures, note) for the list of places the brand appears in. pages is None when no book was given."""
+    s = (b.get('application') or {}).get('surfaces') or []
+    fails, n = [], {'yes': 0, 'no': 0, 'planned': 0}
+    for i, x in enumerate(s):
+        name, used, page = x.get('name') or f'(place {i + 1})', x.get('used'), str(x.get('page') or '').strip()
+        if used not in n:
+            fails.append(f'{name}: "used" must be yes, no or planned')
+            continue
+        n[used] += 1
+        if used != 'yes' or x.get('open'):
+            continue
+        often = f' ({x["howOften"]})' if x.get('howOften') else ''
+        if not page:
+            fails.append(f'{name}: the brand uses it{often} and no page shows it. Record the page, or in "open" why there is none yet')
+        elif pages is not None and page not in pages:
+            fails.append(f'{name}: page {page} is recorded for it and the book has no such page')
+    return fails, f'places: {n["yes"]} used, {n["no"]} not used, {n["planned"]} planned' if s else ''
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('brand')
@@ -261,6 +283,7 @@ def main():
         fails += [f'{rid}: no reason (why) is recorded' for rid in bare]
     elif bare:
         notes.append(f'{len(bare)} of {sum(1 for r in rules if r.get("source") != "proposed")} rules have no reason (why) recorded; --why lists them')
+    bk = None
     if a.html:
         bk = Book()
         bk.feed(open(a.html, encoding='utf-8').read())
@@ -298,6 +321,9 @@ def main():
         for rid, r in by_id.items():
             if rid not in used and r.get('source') != 'proposed':
                 notes.append(f'{rid}: recorded, not shown in the book')
+    bad, note = surfaces(b, set(bk.text) if bk else None)
+    fails += bad
+    notes += [note] if note else []
     count = {s: sum(1 for r in rules if r.get('source') == s) for s in SOURCES}
     open_props = [r for r in rules if r.get('source') == 'proposed']
     out = ['# Rules and proposals', '', ' · '.join(f'{count[s]} {s}' for s in SOURCES), '']

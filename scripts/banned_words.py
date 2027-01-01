@@ -8,6 +8,8 @@ Reads voice.words.never from brand.json (strings, or {"word": ..., "why": ...}).
 Approved wording is never flagged: any phrase in voice.publishedClaims, voice.lines,
 voice.tagline, voice.signatures or voice.approvedLines is masked before matching,
 so a never-word such as "zero water" does not catch an approved "Zero water waste".
+Also reads names from brand.json: the spellings in "not" of each product or sub-brand, matched with their
+capitals, and never inside the right spelling.
 --dash also flags em dashes. Matches are ignored inside elements marked as
 allowed quotations: any element with data-allow-banned (the never list itself,
 wrong-use captions, conflict entries). Exit 1 when anything is found.
@@ -70,7 +72,13 @@ def words_from_brand(path):
     return [w['word'] if isinstance(w, dict) else w for w in never]
 
 
-def scan(path, words, dash, approved=()):
+def names_from_brand(path):
+    """(wrong spellings, right spellings) of products and sub-brands."""
+    n = [x for x in json.load(open(path, encoding='utf-8')).get('names') or [] if isinstance(x, dict)]
+    return [w for x in n for w in x.get('not') or []], sorted({x.get(k) for x in n for k in ('name', 'written') if x.get(k)}, key=len, reverse=True)
+
+
+def scan(path, words, dash, approved=(), names=((), ())):
     text = open(path, encoding='utf-8', errors='replace').read()
     if path.lower().endswith(('.html', '.htm')):
         p = Visible()
@@ -80,7 +88,8 @@ def scan(path, words, dash, approved=()):
         chunks = [(i + 1, line) for i, line in enumerate(text.splitlines())]
     hits = []
     pats = [(w, re.compile(r'(?<![\w-])' + re.escape(w) + r'(?![\w-])', re.I)) for w in words]
-    masks = [re.compile(re.escape(a), re.I) for a in approved]
+    pats += [(w, re.compile(r'(?<![\w-])' + re.escape(w) + r'(?![\w-])')) for w in names[0]]
+    masks = [re.compile(re.escape(a), re.I) for a in approved] + [re.compile(re.escape(n)) for n in names[1]]
     for line, chunk in chunks:
         for rx in masks:
             chunk = rx.sub(lambda m: '\u2591' * len(m.group()), chunk)
@@ -102,10 +111,11 @@ def main():
     ap.add_argument('--dash', action='store_true')
     a = ap.parse_args()
     words = list(a.words) + (words_from_brand(a.brand) if a.brand else [])
-    if not words and not a.dash:
+    names = names_from_brand(a.brand) if a.brand else ([], [])
+    if not words and not names[0] and not a.dash:
         ap.error('no words given: use --brand brand.json, --words or --dash')
     approved = approved_from_brand(a.brand) if a.brand else []
-    hits = [h for f in a.files for h in scan(f, words, a.dash, approved)]
+    hits = [h for f in a.files for h in scan(f, words, a.dash, approved, names)]
     for f, line, w, ctx in hits:
         print(f'{f}:{line}  "{w}"  ...{html.unescape(ctx)}...')
     print(f'{len(hits)} found in {len(a.files)} files')

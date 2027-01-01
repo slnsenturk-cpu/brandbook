@@ -104,7 +104,8 @@
               "type": "number"
             },
             "testedOn": {
-              "type": "string"
+              "type": "string",
+              "description": "the picture it was chosen from, written by logo_sizes.py"
             }
           }
         },
@@ -358,6 +359,10 @@
               },
               "tracking": {
                 "type": "string"
+              },
+              "face": {
+                "type": "string",
+                "description": "role of the face this step is set in; without it design_md.py takes display for headings, label for small print and text for the rest"
               }
             }
           }
@@ -1272,6 +1277,64 @@
         }
       }
     },
+    "names": {
+      "type": "array",
+      "description": "products, services, programs and sub-brands with a name of their own, each decided by the owner; banned_words.py finds the wrong spellings",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "product, service, program, event, company"
+          },
+          "written": {
+            "type": "string",
+            "description": "how it is written in a sentence, when that differs from name"
+          },
+          "not": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "spellings that are wrong, matched with their capitals"
+          },
+          "logo": {
+            "enum": [
+              "none",
+              "with the brand",
+              "own"
+            ]
+          },
+          "file": {
+            "type": "string",
+            "description": "the approved file, when it has one"
+          },
+          "together": {
+            "type": "string",
+            "description": "order, size and distance when it stands beside the brand's logo"
+          },
+          "replaces": {
+            "type": "string",
+            "description": "the old name"
+          },
+          "why": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "openItems": {
       "type": "array",
       "items": {
@@ -1291,6 +1354,58 @@
           "owner": {
             "type": "string"
           }
+        }
+      }
+    },
+    "upkeep": {
+      "type": "object",
+      "description": "what happens after the book is approved",
+      "properties": {
+        "owner": {
+          "type": "string",
+          "description": "the role that answers questions, decides exceptions and holds the files"
+        },
+        "replace": {
+          "type": "array",
+          "description": "what carries the old look, in the order it changes",
+          "items": {
+            "type": "object",
+            "properties": {
+              "what": {
+                "type": "string"
+              },
+              "when": {
+                "type": "string",
+                "description": "a date, or when it wears out"
+              },
+              "who": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "lookAgain": {
+          "type": "object",
+          "properties": {
+            "next": {
+              "type": "string",
+              "description": "YYYY-MM-DD"
+            },
+            "every": {
+              "type": "string",
+              "description": "e.g. 6 months"
+            },
+            "how": {
+              "type": "string",
+              "description": "what is laid beside the book that day"
+            }
+          }
+        },
+        "by": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string"
         }
       }
     },
@@ -1435,6 +1550,46 @@
       "type": "object",
       "description": "the pieces made with the system: templates, other companies' logos, permissions",
       "properties": {
+        "surfaces": {
+          "type": "array",
+          "description": "where the brand appears, asked in the intake round; rules_check.py compares it with the book",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "used"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "e.g. business card, stand at a fair, invoice"
+              },
+              "used": {
+                "enum": [
+                  "yes",
+                  "no",
+                  "planned"
+                ]
+              },
+              "howOften": {
+                "type": "string",
+                "description": "e.g. 400 a month"
+              },
+              "asks": {
+                "type": "string",
+                "description": "what this place asks of the brand: reading distance, material, who fills it in, what cuts it"
+              },
+              "page": {
+                "type": "string",
+                "description": "the page of the book that shows it (data-page)"
+              },
+              "open": {
+                "type": "string",
+                "description": "why there is no page yet, and who makes it when"
+              }
+            }
+          }
+        },
         "templates": {
           "type": "array",
           "description": "the files people fill in; template_check.py reads them",

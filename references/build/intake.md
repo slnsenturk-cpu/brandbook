@@ -16,9 +16,20 @@ Ask for all of these in one message, listing only what the person has not alread
 | Product photography, renders, team portraits | The Image world chapter shows real examples | Write the rules, mark examples as "to be shot", produce a shot list |
 | The language the book is written in, and who reads it aloud before delivery | The language standard (`../standards.md`, section 11) needs a native speaker | Write in the language of the request; say in the delivery message that nobody has read it aloud |
 | What the organization announces in a normal year, and how often; whose logos it shows | The templates of chapter 13 start from the occasions, not from formats | Propose a list of occasions and mark it as a proposal |
+| Where the brand really appears, marked on the list below | Chapter 13 shows these and no others (`../standards.md`, section 22) | Take what the site and the files show, mark each as "seen" or "not known", and list the open ones |
+| What has a name of its own: products, services, programs, companies, and how each is written today | Names and sub-brands are decided once (`../standards.md`, section 21) | Collect every spelling from the live site and show them side by side |
 | Six to ten names the brand's customers compare it with, and who the owner looks at | A direction can only be shown to differ from something (section 4) | Take the names from the strategy and the site, say which ones you added |
 | Whether the brand makes films, for what and where they run | `film.md` | Leave film out and say so on the Contents page |
 | Who decides what (brand owner, legal, product) | Claims and decisions need an owner | Ask once; record "owner unknown" next to anything that needs one |
+
+**Where the brand appears.** Put this list into the same message, as boxes to tick: used, not used, planned. Ask for a rough number where the answer is yes; it decides what gets a template and what gets one sentence.
+
+- **On screens:** website; app or customer portal; e-mails a product sends by itself; browser tab and app icon; social profiles and posts; ads; films.
+- **Between people:** presentation; report; proposal; letter; invoice; contract; e-mail signature; business card.
+- **At work and outside:** name badge; clothing; sign on the building; meeting rooms; screen in a room; stand at a fair; banner; vehicle.
+- **On things:** packaging; label; gift; sticker; stamp.
+
+Add what belongs to the brand's own trade: a menu, a ticket, a uniform, a receipt, a shop window. Record it in `brand.json` under `application.surfaces`.
 
 ## 2. Measure the logo
 
@@ -34,7 +45,13 @@ Then run `python scripts/checksums.py create <logo-folder>` to record a checksum
 Look at the files yourself as well, rendered at several sizes on dark and light grounds. Write down, in `brand.json` under `logo.findings`:
 
 - **Gap between mark and wordmark** in the lockups, expressed as a fraction of the wordmark's cap height. If it is visibly tight, show the person the measurement and options. Changing the gap is a change to the logo files and only the person (or the logo's designer) can approve it; if approved, keep the originals in a `_superseded/` folder.
-- **Smallest size at which the letters and outline strokes still resolve.** Fine decorative detail (dot patterns, gradients) is not expected to resolve; the letters are. Test by rendering at decreasing whole pixel heights. This becomes the single minimum.
+- **Smallest size at which the letters and outline strokes still resolve.** Fine decorative detail (dot patterns, gradients) is not expected to resolve; the letters are. Draw every form at its true size on its own ground and look at the picture:
+
+  ```bash
+  python scripts/logo_sizes.py mark.svg@#FFFFFF mark-white.svg@#101418 avatar.svg --out options/logo-sizes.png
+  ```
+
+  The script names the height from which lines and spaces stay apart; the letters decide, not the finest decoration. This becomes the single minimum. It also says what a round profile picture cuts off a square file, and the thinnest line and narrowest gap for print and stitching.
 - **Colors that fail on the ground they are meant for.** Measure each logo color against the ground it sits on with `scripts/contrast.py`. A logo color below 3:1 on its ground is a finding for the logo designer, not something the guideline can fix by redrawing.
 - **Forms that exist and forms that are missing** (for example no small-size mark for favicons, no one-color version). Missing forms become open items, never improvised redraws.
 

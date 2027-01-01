@@ -35,9 +35,11 @@ The one page a new designer reads first: what the brand is for, in the organizat
   - **Which form, when:** a table of every form against the surfaces where it is used and not used (website header, favicon, app icon, social avatar, social post, presentation, print, merchandise), with the principle behind it (for example "the mark appears once on a surface"); the presentation row follows the slide logo rule by deck type in chapter 09.
   - **Construction and clear space:** stated as a multiple of a measured unit of the logo (usually the cap height of the wordmark), drawn over the actual file.
   - **Gap between mark and wordmark,** as measured.
-  - **One minimum size,** in whole pixels for screen and in millimeters for print, tested on letters and outline strokes.
+  - **One minimum size,** in whole pixels for screen and in millimeters for print, tested on letters and outline strokes, with the picture it was chosen from beside it (`scripts/logo_sizes.py`).
   - **Sizes on real surfaces:** the website header (at top of page and after scrolling, and the space left under it for a title that a link jumps to), favicon, app icon, social avatar, with the whole pixel sizes.
   - **Color versions:** full color on dark, full color on light, one-color dark, one-color light, and when each is used.
+  - **The profile picture,** shown in the round frame it is seen in.
+  - **Names of products and sub-brands** (`../standards.md`, section 21): the list with how each is written, whether it has a logo, and the two together in a header, on an app icon and on a slide. When the brand has one name only, one line says so.
   - **Wrong use:** at least six tiles (stretched, recolored, rotated, effects added, rearranged, on a busy ground, too small, outlined).
 - **Acceptance:** every size the chapter states is a whole pixel value; every form shown is a placed file whose checksum matches; the Which-form table has no empty cells.
 
@@ -239,13 +241,14 @@ Charts and diagrams in the book carry sample data and say so on the figure ("Sam
 
 Real surfaces, built with the system, each shown whole.
 
-- **Must:** the website header (at top of page and after scrolling, dark and light) and hero; a presentation cover and one content slide, built from the layouts and the slide logo rule in chapter 09; a social post and the social avatar; an email signature or a document header; one print item if the brand prints. Each annotated with the sizes and files it uses. Physical surfaces (poster, sign, card, packaging, screen in a room) may be shown as mockups: a generated empty scene with the real logo or layout placed by `scripts/place_logo.py`, labeled "Mockup, generated scene" (see `imagery.md`).
+- **First, the table of places** (`../standards.md`, section 22): where the brand appears, how often, and the page that shows it; then the places it does not use. The list comes from the intake round.
+- **Must, for each place that is used:** a page that answers what this place asks. Among them, whenever they are on the list: the website header (at top of page and after scrolling, dark and light) and hero; a presentation cover and one content slide, built from the layouts and the slide logo rule in chapter 09; a social post and the social avatar; the email signature; the document header; the print items. Each annotated with the sizes and files it uses. Physical surfaces (poster, sign, card, packaging, screen in a room) may be shown as mockups: a generated empty scene with the real logo or layout placed by `scripts/place_logo.py`, labeled "Mockup, generated scene" (see `imagery.md`).
 - **The templates,** by occasion (`../standards.md`, section 17): a table of the occasions the person listed with how often each comes, then one page per occasion with its templates at a readable size, what it is for, what it is not for, what the person needs before starting, and the longest text each field takes. Rejected templates go on one Considered directions page with the reason, so nobody proposes them again.
 - **Film,** when the brand makes films (`film.md` and section 19): the formats with their safe areas, one page in time, one page for each of the four cards, captions on three kinds of picture, wrong use. When it makes none, one line on the Contents page says so.
 - **Other companies' logos, and ours at theirs** (section 18): the row of logos with the rule for size and order; the page that is sent to partners; the sponsor's page if the brand sponsors.
 - **Before it goes out:** the table of who approves what and whose permission is needed.
 - **Acceptance for the templates:** `scripts/template_check.py` passes on all of them, and the sheet it draws has been looked at with the person; every occasion on the list has a template or a stated reason; every logo of another company has a source and a permission in `application.partnerLogos`, or a line in chapter 14.
-- **Acceptance:** every surface follows the logo's Which-form table and the header standard; nothing is cropped unless the crop is the point of the page.
+- **Acceptance:** every place marked as used has its page or a line in chapter 14 (`scripts/rules_check.py` names the ones that have neither); every surface follows the logo's Which-form table and the header standard; nothing is cropped unless the crop is the point of the page.
 - **Mockups use only approved content.** Navigation labels, page structure and every line of copy come from the live site or from `voice` in `brand.json`. A figure, status or location that is not published is a placeholder, marked as one. `scripts/claims_check.py` reads the mockups whole, including menus and hidden panels.
 
 ### 14 Open items
@@ -257,6 +260,7 @@ The honest end of the book.
   - **Conflicts in the sources:** where two sources disagree (a draft document and the live site, the logo file and the strategy), both quoted, which one the book follows and why.
   - **Still needed:** assets that do not exist yet (photography, a missing logo form, a license), each with an owner.
   - **Decisions pending:** each with the options and who decides.
+  - **After the book,** on a page of its own (`../standards.md`, section 23): what changes first and what when it wears out, who looks after the book, when it is looked at again and how.
 - **Acceptance:** nothing in the rest of the book is marked "to be decided" without a matching entry here.
 
 ---

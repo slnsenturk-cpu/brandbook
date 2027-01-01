@@ -29,7 +29,7 @@ brandbook/
 │   │                            wrong use, tables, contrast, motion, claims, imagery, language,
 │   │                            where a rule comes from, charts, icons, slides and exported decks,
 │   │                            when to use what, templates, other companies' logos and permissions,
-│   │                            film, looks nobody decided
+│   │                            film, looks nobody decided, names of products, where the brand appears, after the book
 │   ├── build/intake.md          what to collect and measure before building, the brand's field included
 │   ├── build/chapters.md        the 14 chapters, each with what it must contain and how it is accepted
 │   ├── build/imagery.md         would another company get the same answer; direction options from visual language
@@ -41,6 +41,7 @@ brandbook/
 │   ├── build/brand-skill.md     the approved book as a skill for agents
 │   ├── build/production.md      files, page template, PDF export, the check loop
 │   ├── audit/process.md         how to read and measure a delivered book
+│   ├── audit/fresh-eyes.md      somebody who did not make the book reads it: who, what they get, what they answer
 │   ├── audit/rubric.md          nine scored areas, 0 to 4, weighted to 100
 │   └── audit/outputs.md         templates for the report, findings, revision request and fix prompt
 ├── scripts/
@@ -48,13 +49,14 @@ brandbook/
 │   ├── contrast.py              WCAG ratio and APCA Lc, for a pair or a whole palette
 │   ├── chart_palette.py         derives chart colors from the brand tokens; checks contrast and color blindness
 │   ├── logo_inspect.py          viewBox, colors, live text, raster inside, whole-pixel sizes; --measure: gap and mark size, dark vs light
+│   ├── logo_sizes.py            the logo at its true small sizes, enlarged pixel by pixel; the smallest that holds; what a round frame cuts off
 │   ├── checksums.py             proves the logo files were never edited
-│   ├── banned_words.py          words the brand never uses, and em dashes
+│   ├── banned_words.py          words the brand never uses, product names spelled wrong, and em dashes
 │   ├── layout_check.py          the composition rules on rendered pages, and text printed on text (Playwright)
 │   ├── pdf_pages.py             splits a delivered PDF into page images and text
 │   ├── system_check.py          every rendered size, weight, spacing, duration, easing curve and color against the tokens; one version; one kind per custom property
 │   ├── claims_check.py          every figure and status in example copy and mockups against what is published
-│   ├── rules_check.py           every ban and limit the book prints has an owner and a reason; proposals are shown as proposals
+│   ├── rules_check.py           every ban and limit the book prints has an owner and a reason; proposals are shown as proposals; every place the brand uses has a page
 │   ├── text_contrast.py         every rendered text against the ground it sits on, embedded pages included; never-text pairs
 │   ├── hover_contrast.py        every frame of every hover and focus change keeps its label at the contrast floor; a PNG strip per failure
 │   ├── chart_check.py           every chart draws data and nothing that only looks like data; legends match the marks; recorded palette exceptions
@@ -70,6 +72,7 @@ brandbook/
 │   ├── book_text.py             every sentence on a sheet to read aloud, habits of generated text named; what differs between the
 │   │                            published book and its source, figures and strictness first
 │   ├── tokens_export.py         the brand's values for the book's own pages (--book), and for a site or an app: CSS, Tailwind, shadcn/ui, Design Tokens
+│   ├── design_md.py             the book's decisions as one DESIGN.md for the agents that build the site or the app
 │   ├── single_file.py           the book as one HTML file, opened alone with the network off and compared with the original
 │   ├── brand_skill.py           builds the brand's own skill from brand.json and the book, and checks it
 │   ├── share_package.py         zips the HTML book with every file it uses, then opens it to prove nothing is missing
@@ -153,6 +156,7 @@ Gemini API key. Claude always asks before spending credits.
 python scripts/contrast.py "#0B0C0C" "#1F6FEB"
 python scripts/contrast.py --matrix-from brand.json
 python scripts/logo_inspect.py logo/source --heights 24 32 40 48
+python scripts/logo_sizes.py mark.svg@#FFFFFF mark-white.svg@#101418 --out check/logo-sizes.png
 python scripts/checksums.py create logo/source
 python scripts/checksums.py verify logo/source
 python scripts/banned_words.py --brand brand.json --dash guidelines.html
@@ -171,6 +175,7 @@ python scripts/template_check.py templates/ --brand brand.json --sheet check/tem
 python scripts/book_text.py sheet guidelines.html --out check/text.md
 python scripts/book_text.py compare published.html guidelines.html --md check/published.md
 python scripts/tokens_export.py brand.json --out site-tokens/
+python scripts/design_md.py brand.json --out DESIGN.md
 python scripts/single_file.py guidelines.html --out example-guidelines.html --smaller
 python scripts/brand_skill.py build brand.json --out example-brand --book guidelines.html --tokens tokens.css
 python scripts/brand_skill.py check example-brand --brand brand.json
@@ -193,6 +198,19 @@ python scripts/image_gen.py plan imagery/jobs.json
 python scripts/image_gen.py run imagery/jobs.json --out imagery/generated --yes
 python scripts/place_logo.py scene.png logo/source/lockup.svg --corners "x1,y1 x2,y2 x3,y3 x4,y4" --out mockup.png
 ```
+
+## What changed in v1.8
+
+What happens around the book: how small the logo really gets, where the brand really appears, who reads the book before it goes out, and what the team does with it afterwards. Six additions. Existing books are not affected until they use them.
+
+- **The logo at its real sizes.** `logo_sizes.py` (new) draws every form at 16, 24, 32 and 48 px, enlarges it without smoothing and names the height from which lines and spaces stay apart. Until now the guide said to try smaller sizes and look; now there is a picture to choose from, and it goes into the book beside the number. It also shows what a round profile picture cuts off a square file and how large the mark may be there, and gives the thinnest line and narrowest gap for print and stitching.
+- **DESIGN.md.** `design_md.py` (new) writes the book's decisions as one file that coding and design agents read before they build a screen, in the open [DESIGN.md format](https://github.com/google-labs-code/design.md): values for light and dark, the logo's files and sizes, names, and every decided rule for web and app with its reason. What is not decided stands in it as not decided. Proposals, names of people and open items stay out, and a file somebody else wrote is never overwritten.
+- **Where the brand appears.** The intake round now has a list to tick, from the invoice to the vehicle. Chapter 13 starts with it, covers what is used and names what is not. `rules_check.py` fails a place that is used and has no page (`application.surfaces`, standard 22).
+- **Names of products and sub-brands.** How each is written, whether it has a logo, how the two stand together, what replaces an old name (`names`, standard 21). `banned_words.py` finds the wrong spellings, capitals included.
+- **Fresh eyes.** Before the audit, somebody who did not make the book reads it and does three small jobs with it. `references/audit/fresh-eyes.md` holds who that can be, what they get and the text for them: one word first, then at most eight findings.
+- **After the book.** What changes first and what when it wears out, who looks after the book, and the day it is laid beside the last ten pieces that went out (`upkeep`, standard 23).
+
+Ideas, with thanks: testing a mark at true pixel size, sub-brands, and a plan for the time after the launch are also part of [logo-design-skill](https://github.com/kaankiziltug/logo-design-skill); the long list of places a brand appears comes up in [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill); a reviewer without the history who answers with one word first is how [Hallmark](https://github.com/Nutlope/hallmark) closes a build; [awesome-design-md](https://github.com/VoltAgent/awesome-design-md) and [Impeccable](https://github.com/pbakaus/impeccable) showed how widely DESIGN.md is read. The words, values and code here are this repository's own; nothing is copied from them.
 
 ## What changed in v1.7
 
