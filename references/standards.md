@@ -73,7 +73,7 @@ One template for every wrong-use page in the book:
 - Text: WCAG 4.5:1 for body text, 3:1 for large text, measured on the rendered page over the real ground (`scripts/text_contrast.py`), opacity included. APCA: about Lc 60 for medium-weight interface labels around 16 px, Lc 75 for body text.
 - Every frame of a hover keeps the label at its contrast floor, not only the two end states (`scripts/hover_contrast.py`); the same goes for a focus change. A crossfade that swaps the text and fill colors passes through a point where both are the same, and a sweep or mask edge over the letters breaks them: keep the label color still, or keep the moving edge off the label.
 - Controls and boundaries: WCAG 3:1 against the ground, by fill or by edge.
-- Logo colors against their intended ground: 3:1 is the floor; below it is a finding for the logo designer.
+- Logo colors against their intended ground: 3:1 is the floor; below it is a finding for the logo designer (`scripts/logo_sizes.py` measures it for every form on the ground given with it).
 - Report both metrics. When they disagree (WCAG passes, APCA does not), show the person the pairing and let them decide; do not change a brand color on your own.
 
 ## 7. Motion tokens and rules
@@ -130,7 +130,9 @@ Never used, however it is transformed, unless the brand states otherwise: flowin
 
 Generated motion starts only from the brand's own product render or photo, shows the product, and invents nothing that contradicts the real object.
 
-**Generated images inside the book** are allowed for three uses only, each labeled on the page: image-world examples ("Generated example", standing in until real photography exists), wrong-use examples of the banned imagery ("Generated, wrong use"), and mockup scenes with the real logo placed on them ("Mockup, generated scene"). A generated image never shows the logo, lettering, the organization's own product, site or people, or a real person. The logo is always placed from the source files with `scripts/place_logo.py`. Workflow and prompts: `build/imagery.md`. Examples not generated come from openly licensed sources (CC0 or public domain) with their source recorded.
+**Generated images inside the book** are allowed for three uses only, each labeled on the page: image-world examples ("Generated example", standing in until real photography exists), wrong-use examples of the banned imagery ("Generated, wrong use"), and mockup scenes with the real logo placed on them ("Mockup, generated scene"). A generated image never shows the logo, lettering, the organization's own product, site or people, or a real person. The logo is always placed from the source files with `scripts/place_logo.py`. A box, a mug or a card does not need a generated scene at all: `scripts/mockup_3d.py` models it, lays the logo file on it and computes the light ("Mockup, 3D scene"). Workflow and prompts: `build/imagery.md`. Examples not generated come from openly licensed sources (CC0 or public domain) with their source recorded.
+
+**What stays and what changes.** Two lists, side by side on one page of chapter 11: four to six things every picture has in common (light, medium, distance, how many things stand out, how the colors relate), and the things that are different each time (who does what, product, place, season). Whoever needs a new picture fills in the second list and leaves the first alone. Recorded in `imagery.constants` and `imagery.varies`; `scripts/image_gen.py --brand` writes prompts from the two. How many stay is this skill's proposal. Failure it prevents: fifty correct photographs that do not belong together, or one photograph taken fifty times.
 
 ## 11. Language, spelling and punctuation
 
@@ -319,3 +321,26 @@ A book is right on the day it is approved. What decides whether it is used is wh
 - Record all three under `upkeep`. They stand on one page in chapter 14, and the same page names the book's version and where the newest one is.
 - The order and the rhythm are this skill's proposal until the owner agrees.
 - **Failure it prevents:** two looks side by side for years; a book nobody opens after the launch because its first exception was never answered.
+
+## 24. Illustrations
+
+"Friendly line drawings with a lot of air" describes a hundred styles, and the second illustrator draws one of the other ninety-nine. What a style can be held to is a handful of numbers.
+
+- **The picked sample is measured, then recorded.** `python scripts/illustration_check.py <sample.svg> --measure` reads the line weights and how lines end, every color with the part of the picture it covers, corner radii, gradients, transparency, effects. The person strikes, widens or rounds what it found. What is left stands in `brand.json` under `illustration` and on the page, in the same numbers.
+- **All drawings are made at one scale.** A line of 8 is a line of 8 in the small drawing and in the wide one, so the two can stand on one page. When a drawing is needed larger, more is drawn; the lines do not grow.
+- **What numbers do not hold** goes into `never`, in the owner's words: what the drawings do not show, how people are not drawn, which jokes are not made. The check prints that list to go through by eye.
+- **Every new drawing is compared before it is shown:** `python scripts/illustration_check.py illustrations/ --brand brand.json --sheet check/illustrations.png`. Then look at the sheet, all of them beside each other. A drawing can have every number right and still be a poor one.
+- A style that was measured on one drawing is a guess about the second. Draw the second and third before the numbers are printed.
+- **Failure it prevents:** a set that drifts. Each new drawing is close to the one before it, and the twentieth no longer belongs to the first.
+
+## 25. References
+
+People say what they want by showing something somebody else made. That is useful, and it is the moment in which a book starts to belong to another company.
+
+- **Two lists, at the moment the picture is opened.** What is taken as an idea, in words that fit any brand ("one large object on an empty ground"). What is left where it is, by name: its subject, its arrangement, its lettering, its words, the one detail everybody remembers. Recorded in `references`, with who showed it, the day and where it comes from.
+- A taken idea that can only be explained by pointing at the picture is not an idea yet. Say it without the picture, or leave it.
+- **Another color is not another idea.** A piece that keeps the arrangement and changes the palette is still that piece.
+- **Before delivery the two are laid side by side:** `python scripts/reference_check.py brand.json guidelines.html --sheet check/references.png --final`. It finds the reference's own picture and words in the book. Whether a page is too close is decided by somebody who looks at the sheet, and is recorded under `compared`.
+- The references themselves are not printed in the book, and the brand's own skill does not carry them. A photograph that chapter 11 borrows to explain a rule is another case: it stands inside `data-reference`, under the label "Reference, not [brand]".
+- This is about being recognizable as oneself. It is no legal opinion; when somebody asks for one, say that a lawyer gives it.
+- **Failure it prevents:** a launch on which the first comment is a link to the original.

@@ -9,6 +9,12 @@ jobs.json is a list of jobs:
   [{"id": "world-material-01", "use": "image-world", "prompt": "...", "size": "1536x1024", "n": 1}, ...]
   use is one of: image-world, wrong-use, mockup-scene
 
+With --brand brand.json an image-world job can name a scene and leave the prompt to the record:
+  {"id": "world-hands-01", "use": "image-world", "scene": {"task": "tying a parcel", "place": "a back room"}}
+The prompt is then everything in imagery.constants, word for word, and the scene. Every entry of imagery.varies
+is filled in, and no two jobs show the same scene. This way one person's tenth picture and another person's
+first one have the same light, and still show two different things.
+
 Service, picked from the environment (first match):
   OPENAI_API_KEY  -> OpenAI Image API   model: BRANDBOOK_OPENAI_MODEL (default gpt-image-2)
   GEMINI_API_KEY  -> Gemini API         model: BRANDBOOK_GEMINI_MODEL (default gemini-3.1-flash-image)
@@ -77,13 +83,50 @@ def gen_gemini(prompt, size, n):
     return model, out
 
 
-def load(path):
+PLAIN = 'No text, no lettering, no logos, no signage.'
+
+
+def from_scene(jobs, brand):
+    """Write the prompt of every job that names a scene, from imagery.constants and imagery.varies."""
+    im = (json.load(open(brand, encoding='utf-8')).get('imagery') or {}) if brand else {}
+    same, vary = im.get('constants') or [], [v['what'] if isinstance(v, dict) else v for v in im.get('varies') or []]
+    had, made, bad = {}, 0, []
+    for j in jobs:
+        sc = j.get('scene')
+        if not sc:
+            if same and j.get('use') == 'image-world':
+                lost = [c for c in same if c.lower().rstrip('. ') not in (j.get('prompt') or '').lower()]
+                if lost:
+                    print(f"  {j.get('id')}: its prompt does not say what every picture of the brand has in common: {'; '.join(lost)}")
+            continue
+        if not same or not vary:
+            sys.exit(f"job {j.get('id')}: a scene needs imagery.constants and imagery.varies in brand.json (--brand)")
+        gone, extra = [v for v in vary if not str(sc.get(v) or '').strip()], [k for k in sc if k not in vary]
+        if gone:
+            bad.append(f"{j.get('id')}: not said: {', '.join(gone)}")
+        if extra:
+            bad.append(f"{j.get('id')}: not in imagery.varies: {', '.join(extra)}. What every picture has in common is not changed in one job")
+        key = tuple(str(sc.get(v) or '').strip().lower() for v in vary)
+        if key in had:
+            bad.append(f"{j.get('id')}: the same scene as {had[key]}")
+        had.setdefault(key, j.get('id'))
+        dot = lambda t: t.strip().rstrip('.') + '.'
+        j['prompt'] = ' '.join([dot(f'{v[:1].upper()}{v[1:]}: {sc.get(v)}') for v in vary] + [dot(c) for c in same] + [PLAIN])
+        made += 1
+    if bad:
+        sys.exit('\n'.join(bad))
+    if made:
+        print(f'{made} prompts written from the scene and {len(same)} constants of the brand')
+
+
+def load(path, brand=None):
     jobs = json.load(open(path, encoding='utf-8'))
+    from_scene(jobs, brand)
     for j in jobs:
         if j.get('use') not in USES:
             sys.exit(f"job {j.get('id')}: use must be one of {sorted(USES)}")
         if not j.get('id') or not j.get('prompt'):
-            sys.exit('every job needs id and prompt')
+            sys.exit('every job needs id and prompt, or a scene with --brand')
     return jobs
 
 
@@ -93,9 +136,10 @@ def main():
     ap.add_argument('jobs')
     ap.add_argument('--out')
     ap.add_argument('--service', choices=['openai', 'gemini'])
+    ap.add_argument('--brand', help='brand.json: writes the prompt of every job that names a scene')
     ap.add_argument('--yes', action='store_true', help='confirm that the person agreed to spend credits')
     a = ap.parse_args()
-    jobs = load(a.jobs)
+    jobs = load(a.jobs, a.brand)
     total = sum(int(j.get('n', 1)) for j in jobs)
     service = pick_service(a.service) if a.mode != 'prompts' else None
 

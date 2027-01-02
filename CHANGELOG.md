@@ -2,6 +2,19 @@
 
 What changed in earlier versions, newest first. The latest version is in the [README](README.md).
 
+## What changed in v1.8
+
+What happens around the book: how small the logo really gets, where the brand really appears, who reads the book before it goes out, and what the team does with it afterwards. Six additions. Existing books are not affected until they use them.
+
+- **The logo at its real sizes.** `logo_sizes.py` (new) draws every form at 16, 24, 32 and 48 px, enlarges it without smoothing and names the height from which lines and spaces stay apart. Until now the guide said to try smaller sizes and look; now there is a picture to choose from, and it goes into the book beside the number. It also shows what a round profile picture cuts off a square file and how large the mark may be there, and gives the thinnest line and narrowest gap for print and stitching.
+- **DESIGN.md.** `design_md.py` (new) writes the book's decisions as one file that coding and design agents read before they build a screen, in the open [DESIGN.md format](https://github.com/google-labs-code/design.md): values for light and dark, the logo's files and sizes, names, and every decided rule for web and app with its reason. What is not decided stands in it as not decided. Proposals, names of people and open items stay out, and a file somebody else wrote is never overwritten.
+- **Where the brand appears.** The intake round now has a list to tick, from the invoice to the vehicle. Chapter 13 starts with it, covers what is used and names what is not. `rules_check.py` fails a place that is used and has no page (`application.surfaces`, standard 22).
+- **Names of products and sub-brands.** How each is written, whether it has a logo, how the two stand together, what replaces an old name (`names`, standard 21). `banned_words.py` finds the wrong spellings, capitals included.
+- **Fresh eyes.** Before the audit, somebody who did not make the book reads it and does three small jobs with it. `references/audit/fresh-eyes.md` holds who that can be, what they get and the text for them: one word first, then at most eight findings.
+- **After the book.** What changes first and what when it wears out, who looks after the book, and the day it is laid beside the last ten pieces that went out (`upkeep`, standard 23).
+
+Ideas, with thanks: testing a mark at true pixel size, sub-brands, and a plan for the time after the launch are also part of [logo-design-skill](https://github.com/kaankiziltug/logo-design-skill); the long list of places a brand appears comes up in [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill); a reviewer without the history who answers with one word first is how [Hallmark](https://github.com/Nutlope/hallmark) closes a build; [awesome-design-md](https://github.com/VoltAgent/awesome-design-md) and [Impeccable](https://github.com/pbakaus/impeccable) showed how widely DESIGN.md is read. The words, values and code here are this repository's own; nothing is copied from them.
+
 ## What changed in v1.7
 
 The motion check never scrolled. A page where things travel and turn while one scrolls passed as still, also for a reader who had asked for less motion. One fault fixed and two decisions added, all three about scrolling.

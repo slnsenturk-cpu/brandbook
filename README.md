@@ -30,7 +30,8 @@ brandbook/
 │   │                            wrong use, tables, contrast, motion, claims, imagery, language,
 │   │                            where a rule comes from, charts, icons, slides and exported decks,
 │   │                            when to use what, templates, other companies' logos and permissions,
-│   │                            film, looks nobody decided, names of products, where the brand appears, after the book
+│   │                            film, looks nobody decided, names of products, where the brand appears, after the book,
+│   │                            illustrations, references
 │   ├── build/intake.md          what to collect and measure before building, the brand's field included
 │   ├── build/chapters.md        the 14 chapters, each with what it must contain and how it is accepted
 │   ├── build/imagery.md         would another company get the same answer; direction options from visual language
@@ -50,7 +51,7 @@ brandbook/
 │   ├── contrast.py              WCAG ratio and APCA Lc, for a pair or a whole palette
 │   ├── chart_palette.py         derives chart colors from the brand tokens; checks contrast and color blindness
 │   ├── logo_inspect.py          viewBox, colors, live text, raster inside, whole-pixel sizes; --measure: gap and mark size, dark vs light
-│   ├── logo_sizes.py            the logo at its true small sizes, enlarged pixel by pixel; the smallest that holds; what a round frame cuts off
+│   ├── logo_sizes.py            the logo at its true small sizes, enlarged pixel by pixel; the smallest that holds; what a round frame cuts off; whether it is seen on its ground
 │   ├── checksums.py             proves the logo files were never edited
 │   ├── banned_words.py          words the brand never uses, product names spelled wrong, and em dashes
 │   ├── layout_check.py          the composition rules on rendered pages, and text printed on text (Playwright)
@@ -62,6 +63,8 @@ brandbook/
 │   ├── hover_contrast.py        every frame of every hover and focus change keeps its label at the contrast floor; a PNG strip per failure
 │   ├── chart_check.py           every chart draws data and nothing that only looks like data; legends match the marks; recorded palette exceptions
 │   ├── icon_check.py            the icon folder is one family: canvas, stroke, angles, radii, joints
+│   ├── illustration_check.py    the illustration style in numbers, read from the picked sample; every drawing held against it
+│   ├── reference_check.py       what was taken from a reference and what was left; its picture and words are not in the book; both side by side
 │   ├── deck_compare.py          an exported .pptx against the approved slides: text, fonts, render, sizes in points
 │   ├── audit_pdf.py             the audit as one PDF: every finding beside its page, every place it names outlined
 │   ├── motion_curve.py          motion from the brand's character: options shown moving, curves drawn with frames, tokens checked
@@ -79,7 +82,8 @@ brandbook/
 │   ├── share_package.py         zips the HTML book with every file it uses, then opens it to prove nothing is missing
 │   ├── direction_board.py       options boards: visual language on the same surfaces, typefaces on the same words, icons from open sets, illustration, photography
 │   ├── image_gen.py             generates images with OpenAI or Gemini, or writes the prompts
-│   └── place_logo.py            places the real logo file on a mockup scene, in perspective
+│   ├── place_logo.py            places the real logo file on a mockup scene, in perspective
+│   └── mockup_3d.py             a box, a mug, a stack of cards modeled in Blender, with the real logo file on them (optional)
 ├── assets/
 │   ├── template/                page.html and page.css with the data attributes the checks read; film/: the four cards of a film
 │   ├── brand-skill/             the template and the two small scripts a brand's own skill starts with
@@ -141,6 +145,9 @@ files, the audit reads the book and says what it could not check.
 **Optional: generated images.** To have example images generated, add an OpenAI or
 Gemini API key. Claude always asks before spending credits.
 
+**Optional: 3D mockups.** A box, a mug or a card with your logo on it is drawn in
+[Blender](https://www.blender.org/download/), which is free. Claude asks before installing it.
+
 <details>
 <summary>Manual install (for developers)</summary>
 
@@ -184,6 +191,9 @@ python scripts/chart_check.py guidelines.html --brand brand.json
 python scripts/text_contrast.py guidelines.html --brand brand.json --md check/contrast.md
 python scripts/hover_contrast.py guidelines.html --brand brand.json --strips check/hover --md check/hover.md
 python scripts/icon_check.py icons/ --canvas 24 --stroke 2 --angles 0 45 90
+python scripts/illustration_check.py options/illustration-b.svg --measure
+python scripts/illustration_check.py illustrations/ --brand brand.json --sheet check/illustrations.png
+python scripts/reference_check.py brand.json guidelines.html --sheet check/references.png --final
 python scripts/deck_compare.py deck.pptx --canvas canvas/ --texts texts.json --min-pt 12 --label-pt 10 --label-font "<label face>"
 python scripts/audit_pdf.py audit/ --out audit.pdf
 python scripts/share_package.py guidelines.html --out guidelines-share.zip
@@ -198,20 +208,27 @@ python scripts/direction_board.py render options/directions.json --out options/b
 python scripts/image_gen.py plan imagery/jobs.json
 python scripts/image_gen.py run imagery/jobs.json --out imagery/generated --yes
 python scripts/place_logo.py scene.png logo/source/lockup.svg --corners "x1,y1 x2,y2 x3,y3 x4,y4" --out mockup.png
+python scripts/mockup_3d.py --box mark-white.svg@#14532D --mug mark.svg@#FFFFFF --cards lockup.svg@#FFFFFF --quick --out things.png
 ```
 
-## What changed in v1.8
+## What changed in v1.9
 
-What happens around the book: how small the logo really gets, where the brand really appears, who reads the book before it goes out, and what the team does with it afterwards. Six additions. Existing books are not affected until they use them.
+Four additions about pictures and drawings, and two checks that passed what they should not. Existing books are not affected until they use them.
 
-- **The logo at its real sizes.** `logo_sizes.py` (new) draws every form at 16, 24, 32 and 48 px, enlarges it without smoothing and names the height from which lines and spaces stay apart. Until now the guide said to try smaller sizes and look; now there is a picture to choose from, and it goes into the book beside the number. It also shows what a round profile picture cuts off a square file and how large the mark may be there, and gives the thinnest line and narrowest gap for print and stitching.
-- **DESIGN.md.** `design_md.py` (new) writes the book's decisions as one file that coding and design agents read before they build a screen, in the open [DESIGN.md format](https://github.com/google-labs-code/design.md): values for light and dark, the logo's files and sizes, names, and every decided rule for web and app with its reason. What is not decided stands in it as not decided. Proposals, names of people and open items stay out, and a file somebody else wrote is never overwritten.
-- **Where the brand appears.** The intake round now has a list to tick, from the invoice to the vehicle. Chapter 13 starts with it, covers what is used and names what is not. `rules_check.py` fails a place that is used and has no page (`application.surfaces`, standard 22).
-- **Names of products and sub-brands.** How each is written, whether it has a logo, how the two stand together, what replaces an old name (`names`, standard 21). `banned_words.py` finds the wrong spellings, capitals included.
-- **Fresh eyes.** Before the audit, somebody who did not make the book reads it and does three small jobs with it. `references/audit/fresh-eyes.md` holds who that can be, what they get and the text for them: one word first, then at most eight findings.
-- **After the book.** What changes first and what when it wears out, who looks after the book, and the day it is laid beside the last ten pieces that went out (`upkeep`, standard 23).
+**Fixed**
 
-Ideas, with thanks: testing a mark at true pixel size, sub-brands, and a plan for the time after the launch are also part of [logo-design-skill](https://github.com/kaankiziltug/logo-design-skill); the long list of places a brand appears comes up in [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill); a reviewer without the history who answers with one word first is how [Hallmark](https://github.com/Nutlope/hallmark) closes a build; [awesome-design-md](https://github.com/VoltAgent/awesome-design-md) and [Impeccable](https://github.com/pbakaus/impeccable) showed how widely DESIGN.md is read. The words, values and code here are this repository's own; nothing is copied from them.
+- **`layout_check.py` measured pages before their pictures were there.** A picture marked `loading="lazy"` loads when a reader scrolls to it and pushes what is under it; the check never scrolled and passed a page on which two texts lie on each other. Now every picture is loaded first, and one that does not load is named. **Expect new findings on a book that passed before.**
+- **It read a scaled page as if it were full size.** In a book that shows its pages smaller than they were designed, every heading in two lines was reported as text printed on text. On a real book of 193 pages that made 170 false findings; now there are none, and two texts that do lie on each other are still found.
+- **`logo_sizes.py` passed a logo nobody can see.** It measured whether the lines stay apart and never looked at the ground: a white logo on white held at every size. Now a file of which nothing reaches 3:1 against its ground fails, and a part that gets lost is named. It also no longer uses a setting that Pillow is about to drop. **Expect a new finding where a form was given with the wrong ground, or with none.**
+
+**Added**
+
+- **An illustration style in numbers.** `illustration_check.py` (new) reads the line weights, colors, corners and effects from the sample the person picked and writes them down as the record. Every later drawing is held against it, and a sheet shows all of them beside each other (`illustration`, standard 24).
+- **Mockups from real 3D objects.** `mockup_3d.py` (new) models a box, a mug or a stack of cards, lays the logo file on it and computes perspective, curve, light and shadow. No image model and no credits. It measures how large each logo came out and fails when one is covered. It needs Blender, which is free and large: optional, and the person is asked first.
+- **References stay references.** What is taken from an example as an idea and what is left where it is, written down when the picture is opened. `reference_check.py` (new) finds the reference's own picture and words in the book and lays the two side by side before delivery (`references`, standard 25).
+- **What stays the same in every picture, and what changes.** Two lists in chapter 11 (`imagery.constants`, `imagery.varies`). `image_gen.py --brand` writes the prompts from them, so each job names only its scene.
+
+Ideas, with thanks: measuring a drawn style, auditing a work against its references, and holding some things constant while others change are also how [Meng To's skills](https://github.com/MengTo/Skills) work; Blender driven by short scripts that check their own camera is how [blender-skills](https://github.com/EL4CTEO/blender-skills) goes about it. The words, values and code here are this repository's own; nothing is copied from them.
 
 Earlier versions are in [CHANGELOG.md](CHANGELOG.md).
 

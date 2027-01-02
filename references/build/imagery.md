@@ -35,7 +35,7 @@ The one idea that makes a piece recognizable with the logo covered. It is the mo
 - **Show every option at work on the same two to four surfaces** (for example a post, a poster, a card), with the same words. A single hero picture shows what the idea looks like once; the same surfaces show whether it lasts. The script warns when the surfaces differ.
 - **The options are different ideas,** not one idea in three colors.
 - Say what each costs: who can draw it, what it needs each time (a figure, a photo), where it fails (very small, one color, print), and who else uses it. Search before you call something distinctive, and say where you looked.
-- When the person brings references, name what they share before drawing, and draw the idea one step further. Never rebuild a reference.
+- When the person brings references, name what they share before drawing, and draw the idea one step further. Never rebuild a reference. Write down for each what is taken as an idea and what is left, before the first line is drawn (`references` in `brand.json`; `../standards.md`, section 25). Before delivery the finished pages are laid beside it.
 - Record what is turned down with the reason in the person's words. The next round is drawn against that list.
 
 ### Typography
@@ -63,10 +63,12 @@ python scripts/direction_board.py icons --out options/icons --sets lucide phosph
 - "None" is always one option: no illustration, with what carries the pages instead (photography, the mark, the brand world).
 - Every other option is a small SVG sample (about 428 x 240) drawn from the logo's geometry and palette: the mark's angles, its stroke as a share of the shape's height, its corner radius, its colors and at most one tint. Draw it yourself in SVG; never ask an image model for it, and never trace or reuse the logo itself as the illustration.
 - Each sample shows one scene the brand will actually need (a product, a route, a step), so the style is judged at work.
+- **After the pick, draw two more in the same style, then measure the three:** `python scripts/illustration_check.py options/illustration-*.svg --measure` prints the record for `illustration` in `brand.json`. The person decides which of the numbers are meant (`../standards.md`, section 24). From then on every drawing is compared with them.
 
 ### Photography
 
 - Each direction is a card: light, framing, subject, color grade, and a strip of grade swatches.
+- **After the pick, separate what stays from what changes** (`../standards.md`, section 10): four to six constants into `imagery.constants`, and what is different in every picture into `imagery.varies`, each with two or three examples from the brand's own work. These two lists become a page of chapter 11, the shot list, and the prompts.
 - Generated examples are added only when an image API key is set and the person says yes to the credits (principle 9): tell them the count and the service first. They are labeled "Generated example" on the board and follow every rule under "Writing prompts" below. With no key, or no yes, the cards stand alone.
 
 ### The board and the pick
@@ -96,7 +98,13 @@ The skill can generate three kinds of image for the book. In every one of them t
 
 1. **Check the service.** `python scripts/image_gen.py plan jobs.json` tells you how many images the jobs make and which service will run them (OpenAI or Gemini, picked from `OPENAI_API_KEY` or `GEMINI_API_KEY`). With no key, use `prompts` mode and give the person the prompts.
 2. **Ask before spending.** Generation spends the person's API credits. Tell them the number of images, the service, and what each set is for; run with `--yes` only after they agree. Generate a small first batch (one image per job), show it, then generate the rest.
-3. **Write the jobs from the book's rules, not from taste.** Each prompt is built from `brand.json`: the image type, light, angle, crop and color treatment the Image world chapter sets. A prompt that cannot cite a rule is decoration.
+3. **Write the jobs from the book's rules, not from taste.** With `imagery.constants` and `imagery.varies` on record a job names only its scene, and `--brand brand.json` writes the prompt, so every picture gets the same words for what they have in common:
+
+   ```json
+   {"id": "world-hands-01", "use": "image-world", "scene": {"task": "tying a parcel", "product": "a notebook", "place": "a back room in winter"}}
+   ```
+
+   It stops at a scene with a gap and at two jobs that show the same one. Otherwise each prompt is built from `brand.json`: the image type, light, angle, crop and color treatment the Image world chapter sets. A prompt that cannot cite a rule is decoration.
 
 ### Writing prompts
 
@@ -124,6 +132,19 @@ python scripts/place_logo.py scene.png logo/source/lockup.svg \
 Read the four corners of the surface from the scene (top-left, top-right, bottom-right, bottom-left). The script applies only a perspective transform: the logo's drawing, colors and proportions are unchanged, and the sidecar records the logo file's SHA-256. For a full layout (a slide, a page), render the layout to PNG first and place that instead of the logo.
 
 Never ask the model to draw the logo, the wordmark or the brand's lettering into the scene, and never send the logo to an edit endpoint: any model redraws what it is given.
+
+#### A box, a mug, a card: model it instead
+
+A flat transform cannot follow the curve of a mug, and nobody knows where the light of a generated picture comes from. For objects like these, use real 3D:
+
+```bash
+python scripts/mockup_3d.py --box logo/source/mark-white.svg@#14532D --mug logo/source/mark.svg@#FFFFFF \
+  --cards logo/source/lockup.svg@#FFFFFF --quick --out in-use/things.png
+```
+
+Each object takes a logo file and its own color. The logo is laid on the object as it is, and perspective, curve, light and shadow are computed. No image model, no credits, nothing leaves the computer. It measures how large each logo came out and fails when one is covered or cut. Run it with `--quick` first, look at the arrangement, then without.
+
+It needs Blender, which is free and takes several hundred megabytes. **Ask before installing it,** and only when the brand uses one of these things (the list of places, `intake.md`). With no yes, show the object as a flat drawing with its measures. Label on the page: "Mockup, 3D scene". The color of a lit object is never the color value: the page prints the value beside it.
 
 ### After generating
 

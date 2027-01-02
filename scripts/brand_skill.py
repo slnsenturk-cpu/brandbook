@@ -38,7 +38,7 @@ LABELS = {'decided': 'Brand decision', 'measured': 'Measured', 'standard': 'Stan
           'why': 'Reason', 'page': 'page', 'common': 'Everywhere', 'parts': 'When to use what', 'useFor': 'Use it for', 'notFor': 'Not for',
           'instead': 'Take instead', 'supplied': 'You need', 'limits': 'Limits'}
 # working notes: they belong to the project, not to everyone who uses the brand
-PRIVATE = ('openItems', 'conflicts', 'directions', 'skill', 'rules', 'category', 'looks')
+PRIVATE = ('openItems', 'conflicts', 'directions', 'skill', 'rules', 'category', 'looks', 'references')
 PAGES_PER_FILE = 15
 MAX_FILES = 200  # more than this and the Claude app does not take the upload
 FONT_EXT = ('.woff', '.woff2', '.ttf', '.otf')

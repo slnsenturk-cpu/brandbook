@@ -19,6 +19,7 @@ Ask for all of these in one message, listing only what the person has not alread
 | Where the brand really appears, marked on the list below | Chapter 13 shows these and no others (`../standards.md`, section 22) | Take what the site and the files show, mark each as "seen" or "not known", and list the open ones |
 | What has a name of its own: products, services, programs, companies, and how each is written today | Names and sub-brands are decided once (`../standards.md`, section 21) | Collect every spelling from the live site and show them side by side |
 | Six to ten names the brand's customers compare it with, and who the owner looks at | A direction can only be shown to differ from something (section 4) | Take the names from the strategy and the site, say which ones you added |
+| Anything the person wants it to look like: pictures, sites, books, with what they like about each | A reference is used for its idea and never rebuilt (`../standards.md`, section 25) | Work without; do not guess what they might admire |
 | Whether the brand makes films, for what and where they run | `film.md` | Leave film out and say so on the Contents page |
 | Who decides what (brand owner, legal, product) | Claims and decisions need an owner | Ask once; record "owner unknown" next to anything that needs one |
 

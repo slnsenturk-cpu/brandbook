@@ -6,7 +6,7 @@ motion_read.py, brand_skill.py, tokens_export.py, single_file.py, book_text.py, 
 The tests that render pages need Playwright with Chromium; they are skipped without it.
 The audit PDF test also needs the markdown package (pip install markdown).
 """
-import json, os, shutil, subprocess, sys, tempfile, unittest
+import contextlib, hashlib, io, json, os, shutil, subprocess, sys, tempfile, unittest, unittest.mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPTS = os.path.join(ROOT, 'scripts')
@@ -117,6 +117,8 @@ class SetupCheck(unittest.TestCase):
                 elif isinstance(n, ast.ImportFrom) and n.module and n.level == 0:
                     mods.add(n.module.split('.')[0])
             imported = {m for m in mods if m not in local and not is_std(m)}
+            if name == 'mockup_3d':  # these come with Blender, not from pip
+                imported -= set(setup_check.INSIDE_BLENDER)
             for m in imported:
                 self.assertIn(m, listed, f'{f} imports {m}, which setup_check.PACKAGES does not name')
                 self.assertIn(name, listed[m], f'{f} imports {m}, but the {m} entry does not list {name}')
@@ -1391,6 +1393,59 @@ class LogoSizes(unittest.TestCase):
             _, _, res = self.sizes(d, svg(d, 'ring.svg', self.RING) + '@#FAFAF7', 16)
         self.assertEqual(res[0]['ground'], '#FAFAF7')
 
+    def painted(self, d, name, body, ground=''):
+        f = write(d, name, f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">{body}</svg>')
+        return self.sizes(d, f + ground, 16)
+
+    def test_white_on_white_is_not_seen(self):
+        white = f'<path fill="#FFFFFF" fill-rule="evenodd" d="{self.RING}"/>'
+        with tempfile.TemporaryDirectory() as d:
+            r, out, res = self.painted(d, 'white.svg', white)
+            self.assertTrue(os.path.exists(out))
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('NOT SEEN  the drawing reaches 1.00:1', r.stdout)
+        self.assertNotIn('holds there', r.stdout)
+        self.assertEqual((res[0]['seen'], res[0]['contrast']), (False, 1.0))
+        with tempfile.TemporaryDirectory() as d:
+            r, _, res = self.painted(d, 'white.svg', white, '@#101418')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue(res[0]['seen'])
+
+    def test_the_floor_is_three_to_one(self):
+        for color, seen in (('#959595', False), ('#949494', True)):      # 2.99:1 and 3.03:1 on white
+            with self.subTest(color), tempfile.TemporaryDirectory() as d:
+                r, _, res = self.painted(d, 'gray.svg', f'<path fill="{color}" fill-rule="evenodd" d="{self.RING}"/>')
+                self.assertEqual(r.returncode, 0 if seen else 1, r.stdout + r.stderr)
+                self.assertEqual(res[0]['seen'], seen)
+
+    def test_a_file_with_its_own_ground_is_measured_against_that_one(self):
+        for mark, seen in (('#FFFFFF', True), ('#14181C', False)):
+            with self.subTest(mark), tempfile.TemporaryDirectory() as d:
+                r, _, res = self.painted(d, 'tile.svg', f'<path fill="#101418" d="M0 0h64v64H0z"/><path fill="{mark}" fill-rule="evenodd" d="{self.RING}"/>')
+                self.assertEqual(r.returncode, 0 if seen else 1, r.stdout + r.stderr)
+                self.assertEqual(res[0]['seen'], seen)
+
+    def test_a_part_that_is_lost_is_named_and_an_enclosed_one_is_not(self):
+        dark = '<path fill="#101418" d="M12 12h18v40H12z"/>'
+        with tempfile.TemporaryDirectory() as d:
+            r, _, res = self.painted(d, 'half.svg', dark + '<path fill="#FFFFFF" d="M34 12h18v40H34z"/>')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('of the drawing is under 3:1 against its ground and lies open to it', r.stdout)
+        self.assertAlmostEqual(res[0]['lost'], .5, delta=.02)
+        with tempfile.TemporaryDirectory() as d:
+            r, _, res = self.painted(d, 'eye.svg', '<path fill="#101418" d="M12 12h40v40H12z"/><path fill="#FFFFFF" d="M22 22h20v20H22z"/>')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn('lies open to it', r.stdout)
+        self.assertEqual(res[0]['lost'], 0)
+
+    def test_nothing_it_uses_from_pillow_is_going_away(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = os.path.join(d, 'sizes.png')
+            r = subprocess.run([sys.executable, '-W', 'error::DeprecationWarning:__main__', os.path.join(SCRIPTS, 'logo_sizes.py'),
+                                svg(d, 'ring.svg', self.RING), '--out', out], capture_output=True, text=True, timeout=180)
+            self.assertTrue(os.path.exists(out), r.stderr)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
 
 class DesignMd(unittest.TestCase):
     def design(self, d, change=None, *more):
@@ -1515,6 +1570,244 @@ class Surfaces(unittest.TestCase):
         r = self.places({'name': 'Invoice', 'used': 'maybe'})
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertIn('"used" must be yes, no or planned', r.stdout)
+
+
+@unittest.skipUnless(HAVE_PW and HAVE_PIXELS, 'needs playwright, numpy and pillow')
+class IllustrationCheck(unittest.TestCase):
+    GOOD = ('<rect width="480" height="320" fill="#F4F1EA"/><g fill="none" stroke="#14532D" stroke-width="8">'
+            '<path d="M60 240H420"/><rect x="120" y="100" width="120" height="140"/></g>')
+
+    def drawing(self, d, name, body, box='0 0 480 320'):
+        return write(d, name, f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{box}">{body}</svg>')
+
+    def record(self, d):
+        r = run('illustration_check.py', self.drawing(d, 'sample.svg', self.GOOD), '--measure')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        rec = json.loads(r.stdout)
+        return rec['illustration'], write(d, 'brand.json', json.dumps(rec))
+
+    def test_the_record_is_read_from_the_sample(self):
+        with tempfile.TemporaryDirectory() as d:
+            rec, _ = self.record(d)
+        self.assertEqual(rec['canvas'], ['480 320'])
+        self.assertEqual(rec['lines']['widths'], [8])
+        self.assertEqual({c['hex'] for c in rec['colors']}, {'#F4F1EA', '#14532D'})
+        self.assertFalse(rec['gradients'])
+
+    def test_a_drawing_in_the_style_passes(self):
+        with tempfile.TemporaryDirectory() as d:
+            _, brand = self.record(d)
+            r = run('illustration_check.py', self.drawing(d, 'next.svg', self.GOOD.replace('M60 240H420', 'M40 270H440')), '--brand', brand)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('0 differ from the record', r.stdout)
+
+    def test_every_departure_is_named(self):
+        fade = '<defs><linearGradient id="g"><stop stop-color="#F4F1EA"/><stop offset="1" stop-color="#14532D"/></linearGradient></defs>'
+        cases = (('1 line at 3, recorded: 8', self.GOOD + '<path fill="none" stroke="#14532D" stroke-width="3" d="M10 10H90"/>', '0 0 480 320'),
+                 ('1 color not recorded: #FF0000', self.GOOD + '<circle cx="340" cy="120" r="50" fill="#FF0000"/>', '0 0 480 320'),
+                 ('1 color gradient, recorded: none', fade + self.GOOD + '<circle cx="340" cy="120" r="50" fill="url(#g)"/>', '0 0 480 320'),
+                 ('canvas 240 160, recorded: 480 320', self.GOOD, '0 0 240 160'))
+        with tempfile.TemporaryDirectory() as d:
+            _, brand = self.record(d)
+            for said, body, box in cases:
+                with self.subTest(said):
+                    r = run('illustration_check.py', self.drawing(d, 'next.svg', body, box), '--brand', brand)
+                    self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+                    self.assertIn(said, r.stdout)
+
+    def test_a_line_is_read_at_the_size_it_is_drawn(self):
+        with tempfile.TemporaryDirectory() as d:
+            _, brand = self.record(d)
+            r = run('illustration_check.py', self.drawing(d, 'next.svg', self.GOOD + '<g transform="scale(2)"><path stroke="#14532D" stroke-width="4" d="M10 10H90"/></g>'), '--brand', brand)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_without_a_record_nothing_is_passed(self):
+        with tempfile.TemporaryDirectory() as d:
+            r = run('illustration_check.py', self.drawing(d, 'next.svg', self.GOOD), '--brand', write(d, 'brand.json', '{}'))
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+
+
+@unittest.skipUnless(HAVE_PW and HAVE_PIXELS, 'needs playwright, numpy and pillow')
+class ReferenceCheck(unittest.TestCase):
+    def check(self, d, body, *more, **change):
+        from PIL import Image, ImageDraw, ImageOps
+        im = Image.new('RGB', (600, 800), '#E8DCC0')
+        g = ImageDraw.Draw(im)
+        g.polygon([(80, 700), (300, 120), (520, 700)], fill='#803020')
+        g.ellipse((380, 60, 520, 200), fill='#F0A000')
+        im.save(os.path.join(d, 'poster.png'))
+        ImageOps.mirror(im).resize((300, 400)).convert('L').save(os.path.join(d, 'copy.png'))
+        own = Image.new('RGB', (600, 800), '#103040')
+        g = ImageDraw.Draw(own)
+        g.ellipse((50, 300, 350, 600), fill='#FFFFFF')
+        g.rectangle((400, 0, 600, 300), fill='#A0C0A0')
+        own.save(os.path.join(d, 'own.png'))
+        ref = {'name': 'Poster', 'file': 'poster.png', 'from': 'the owner', 'date': '2026-01-01', 'took': ['one large object'],
+               'left': ['the mountain'], 'words': ['The fast way north'], 'pages': ['2'], **change}
+        brand = write(d, 'refs.json', json.dumps({'references': [ref]}))
+        book = write(d, 'book.html', f'<!doctype html><div data-page="1">One</div><div data-page="2">{body}</div>')
+        return run('reference_check.py', brand, book, *more)
+
+    def test_a_page_of_its_own_passes_and_waits_for_a_person(self):
+        with tempfile.TemporaryDirectory() as d:
+            r = self.check(d, '<p>Our own line</p><img src="own.png">')
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertIn('Still to compare before delivery', r.stdout)
+            r = self.check(d, '<img src="own.png">', '--final')
+            self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+            self.assertIn('nobody has laid it beside the finished pages', r.stdout)
+            r = self.check(d, '<img src="own.png">', '--final', compared={'by': 'A. Person', 'date': '2026-01-02', 'result': 'different'})
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_its_picture_is_found_mirrored_small_and_gray(self):
+        with tempfile.TemporaryDirectory() as d:
+            r = self.check(d, '<img src="copy.png">')
+            self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+            self.assertIn('its own picture is in the book (page 2)', r.stdout)
+            r = self.check(d, '<figure data-reference><img src="copy.png"></figure>')
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_its_words_are_found(self):
+        with tempfile.TemporaryDirectory() as d:
+            r = self.check(d, '<p>THE FAST WAY, north!</p>')
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('its words "The fast way north" stand in the book (page 2)', r.stdout)
+
+    def test_a_page_that_is_not_there_and_an_empty_list(self):
+        with tempfile.TemporaryDirectory() as d:
+            r = self.check(d, '', pages=['9'])
+            self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+            self.assertIn('the book has no page 9', r.stdout)
+            r = self.check(d, '', left=[])
+            self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+
+    def test_nothing_recorded_is_not_a_pass(self):
+        with tempfile.TemporaryDirectory() as d:
+            r = run('reference_check.py', write(d, 'refs.json', '{}'))
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+
+
+@unittest.skipUnless(HAVE_PW and HAVE_PIXELS, 'needs playwright, numpy and pillow')
+class LayoutPictures(unittest.TestCase):
+    def check(self, d, body):
+        from PIL import Image
+        Image.new('RGB', (400, 300), '#204060').save(os.path.join(d, 'pic.png'))
+        page = write(d, 'book.html', '<!doctype html><style>*{margin:0}[data-page]{width:1200px;height:900px;position:relative}</style>' + body)
+        return run('layout_check.py', page, '--widths', '1280')
+
+    def test_a_picture_that_loads_late_is_loaded_before_measuring(self):
+        with tempfile.TemporaryDirectory() as d:
+            r = self.check(d, '<div data-page="0" style="height:9000px">x</div><div data-page="1"><img loading="lazy" src="pic.png" style="display:block">'
+                              '<p>This text is pushed down</p><p style="position:absolute;left:0;top:304px">This one stays in place</p></div>')
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('"This text is pushed down" and "This one stays in place" are printed on each other', r.stdout)
+        self.assertIn('1 of them loaded before anybody scrolled', r.stdout)
+
+    def test_a_picture_that_does_not_load_is_named(self):
+        with tempfile.TemporaryDirectory() as d:
+            r = self.check(d, '<div data-page="1"><img src="gone.png"></div>')
+        self.assertIn('did not load, measured without them: gone.png', r.stdout)
+
+    def test_a_page_shown_smaller_is_read_at_its_drawn_size(self):
+        head = '<h1 style="font:60px/57px sans-serif;width:500px">A heading <span>that</span> runs <b>in two lines</b> here</h1>'
+        for how in ('transform:scale(.5);transform-origin:0 0', 'scale:.5;transform-origin:0 0', 'zoom:.5'):
+            with self.subTest(how), tempfile.TemporaryDirectory() as d:
+                r = self.check(d, f'<div data-page="1"><div style="{how}">{head}</div></div>')
+                self.assertNotIn('printed on each other', r.stdout)
+                r = self.check(d, f'<div data-page="1"><div style="position:relative;{how}">{head}<p style="position:absolute;left:0;top:6px;font:60px/57px sans-serif">Other words</p></div></div>')
+                self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+                self.assertIn('printed on each other', r.stdout)
+
+
+class ImageScenes(unittest.TestCase):
+    BRAND = {'imagery': {'constants': ['Low side light', 'Muted greens'], 'varies': ['task', 'place']}}
+
+    def prompts(self, d, *scenes, brand=True):
+        jobs = write(d, 'jobs.json', json.dumps([{'id': f'w{i}', 'use': 'image-world', 'scene': s} for i, s in enumerate(scenes)]))
+        more = ['--brand', write(d, 'brand.json', json.dumps(self.BRAND))] if brand else []
+        r = subprocess.run([sys.executable, os.path.join(SCRIPTS, 'image_gen.py'), 'prompts', jobs, '--out', os.path.join(d, 'prompts.md'), *more],
+                           capture_output=True, text=True, timeout=60, cwd=d)
+        made = [os.path.join(b, f) for b, _, fs in os.walk(d) for f in fs if f == 'prompts.md']
+        return r, open(made[0], encoding='utf-8').read() if made else ''
+
+    def test_the_prompt_holds_the_scene_and_every_constant(self):
+        with tempfile.TemporaryDirectory() as d:
+            r, text = self.prompts(d, {'task': 'tying a parcel', 'place': 'a back room'}, {'task': 'sorting mail', 'place': 'a yard'})
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('Task: tying a parcel. Place: a back room. Low side light. Muted greens. No text', text)
+        self.assertEqual(text.count('Low side light.'), 2)
+
+    def test_scenes_that_do_not_fit_are_refused(self):
+        one = {'task': 'tying a parcel', 'place': 'a back room'}
+        for said, scenes in (('w1: the same scene as w0', [one, one]), ('not said: place', [{'task': 'tying a parcel'}]),
+                             ('not in imagery.varies: light', [dict(one, light='hard')])):
+            with self.subTest(said), tempfile.TemporaryDirectory() as d:
+                r, text = self.prompts(d, *scenes)
+                self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+                self.assertIn(said, r.stderr)
+                self.assertEqual(text, '')
+
+    def test_a_scene_needs_the_record(self):
+        with tempfile.TemporaryDirectory() as d:
+            r, _ = self.prompts(d, {'task': 'a', 'place': 'b'}, brand=False)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('needs imagery.constants and imagery.varies', r.stderr)
+
+
+@unittest.skipUnless(HAVE_PW and HAVE_PIXELS, 'needs playwright, numpy and pillow')
+class Mockup3d(unittest.TestCase):
+    """What stands around Blender. The drawing itself is not tested: a stand-in takes the job and says what it was told to."""
+    STAND_IN = """import json, sys
+job = json.load(open(sys.argv[-1], encoding='utf-8'))
+open(job['out'], 'wb').write(b'picture')
+json.dump({'blender': '0.0', 'seen': {o: {'width': 200, 'height': 100, 'visible': %r} for o in job['objects']}}, open(job['report'], 'w'))
+if %r == 'stops':
+    sys.exit('out of memory')
+"""
+
+    def mock(self, d, how, visible=1.0):
+        import importlib
+        sys.path.insert(0, SCRIPTS)
+        m = importlib.import_module('mockup_3d')
+        fake = write(d, 'stand_in.py', self.STAND_IN % (visible, how))
+        logo, out = svg(d, 'mark.svg', LogoSizes.RING), os.path.join(d, 'out', 'box.png')
+        say, err = io.StringIO(), io.StringIO()
+        with unittest.mock.patch.object(m, 'engine', lambda given: [sys.executable, fake]), \
+                unittest.mock.patch.object(sys, 'argv', ['mockup_3d.py', '--box', logo + '@#14532D', '--out', out]), \
+                contextlib.redirect_stdout(say), contextlib.redirect_stderr(err), self.assertRaises(SystemExit) as stop:
+            m.main()
+        return stop.exception.code, say.getvalue() + err.getvalue(), logo, out
+
+    def test_the_logo_file_is_recorded_beside_the_picture(self):
+        with tempfile.TemporaryDirectory() as d:
+            code, said, logo, out = self.mock(d, 'draws')
+            self.assertEqual(code, 0, said)
+            self.assertTrue(os.path.exists(out))
+            with open(out[:-4] + '.json', encoding='utf-8') as f:
+                meta = json.load(f)
+            with open(logo, 'rb') as f:
+                self.assertEqual(meta['objects']['box']['logo_sha256'], hashlib.sha256(f.read()).hexdigest())
+        self.assertEqual(meta['label'], 'Mockup, 3D scene')
+
+    def test_a_covered_logo_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            code, said, _, _ = self.mock(d, 'draws', .8)
+        self.assertEqual(code, 1, said)
+        self.assertIn('COVERED OR CUT', said)
+
+    def test_a_blender_that_stops_is_not_a_picture(self):
+        with tempfile.TemporaryDirectory() as d:
+            code, said, _, out = self.mock(d, 'stops')
+            self.assertFalse(os.path.exists(out))
+        self.assertEqual(code, 2, said)
+        self.assertIn('out of memory', said)
+
+    def test_without_blender_it_says_so(self):
+        with tempfile.TemporaryDirectory() as d:
+            r = run('mockup_3d.py', '--box', svg(d, 'mark.svg', LogoSizes.RING) + '@#14532D', '--out', os.path.join(d, 'box.png'),
+                    '--blender', os.path.join(d, 'nowhere'))
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn('there is no Blender at', r.stderr)
 
 
 if __name__ == '__main__':

@@ -211,14 +211,15 @@ Charts and diagrams in the book carry sample data and say so on the figure ("Sam
 
 ### 10 Illustration
 
-- **Must:** whether the brand uses illustration at all, as picked on the options board; if yes, the style rules taken from the picked sample (line weight as a share of shape height, corner radius, fill, color, perspective, level of detail), the technical drawing standard for products if relevant, examples, and wrong use. If no, one page that says so and what is used instead. Considered directions either way.
-- **Acceptance:** every rule can be measured on the picked sample; every illustration in the book follows it.
+- **Must:** whether the brand uses illustration at all, as picked on the options board; if yes, the style in numbers, measured on the picked sample (line weights and how lines end, every color with the part of the picture it covers, corner radius, gradients yes or no), then what numbers do not hold (perspective, level of detail, what is never shown), the technical drawing standard for products if relevant, examples, and wrong use. If no, one page that says so and what is used instead. Considered directions either way.
+- **Acceptance:** every number on the page is in `illustration` in `brand.json`; `scripts/illustration_check.py` passes on every drawing in the book, and its sheet has been looked at with the person (`../standards.md`, section 24).
 
 ### 11 Image world
 
 - **Must:**
   - How every image states what it is (for example a label: Photo, Render or Illustration, with subject and place).
   - One page per image type the brand uses (product, detail, material, place, people), each with real examples and the shooting or rendering rules (light, angle, crop, color treatment), taken from the photography direction picked on the options board.
+  - What stays and what changes: the two lists side by side, with two pictures that have the first in common and differ in the second (`../standards.md`, section 10).
   - Portrait standard if people appear: identical framing, ground, light and treatment; current portraits sorted into "meets the standard" and "to be retaken" with the reason for each.
   - Reference photos that are not the brand's own are labeled "Reference, not [brand]".
   - The stock and generated imagery rule (see `../standards.md`), with a before-and-after example and a wrong-use page of real examples (openly licensed, or generated with `scripts/image_gen.py` and labeled "Generated, wrong use").
@@ -242,7 +243,7 @@ Charts and diagrams in the book carry sample data and say so on the figure ("Sam
 Real surfaces, built with the system, each shown whole.
 
 - **First, the table of places** (`../standards.md`, section 22): where the brand appears, how often, and the page that shows it; then the places it does not use. The list comes from the intake round.
-- **Must, for each place that is used:** a page that answers what this place asks. Among them, whenever they are on the list: the website header (at top of page and after scrolling, dark and light) and hero; a presentation cover and one content slide, built from the layouts and the slide logo rule in chapter 09; a social post and the social avatar; the email signature; the document header; the print items. Each annotated with the sizes and files it uses. Physical surfaces (poster, sign, card, packaging, screen in a room) may be shown as mockups: a generated empty scene with the real logo or layout placed by `scripts/place_logo.py`, labeled "Mockup, generated scene" (see `imagery.md`).
+- **Must, for each place that is used:** a page that answers what this place asks. Among them, whenever they are on the list: the website header (at top of page and after scrolling, dark and light) and hero; a presentation cover and one content slide, built from the layouts and the slide logo rule in chapter 09; a social post and the social avatar; the email signature; the document header; the print items. Each annotated with the sizes and files it uses. Physical surfaces (poster, sign, card, packaging, screen in a room) may be shown as mockups: a generated empty scene with the real logo or layout placed by `scripts/place_logo.py`, labeled "Mockup, generated scene"; a box, a mug or a card is modeled instead (`scripts/mockup_3d.py`, "Mockup, 3D scene"; see `imagery.md`).
 - **The templates,** by occasion (`../standards.md`, section 17): a table of the occasions the person listed with how often each comes, then one page per occasion with its templates at a readable size, what it is for, what it is not for, what the person needs before starting, and the longest text each field takes. Rejected templates go on one Considered directions page with the reason, so nobody proposes them again.
 - **Film,** when the brand makes films (`film.md` and section 19): the formats with their safe areas, one page in time, one page for each of the four cards, captions on three kinds of picture, wrong use. When it makes none, one line on the Contents page says so.
 - **Other companies' logos, and ours at theirs** (section 18): the row of logos with the rule for size and order; the page that is sent to partners; the sponsor's page if the brand sponsors.

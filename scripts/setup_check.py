@@ -4,9 +4,10 @@
   setup_check.py [--json out.json]
 
 Looks for the Python packages in requirements.txt, the Chromium build Playwright drives,
-pdftoppm from poppler, and ffmpeg. Prints one line per requirement (OK or MISSING, with the
+pdftoppm from poppler, ffmpeg and Blender. Prints one line per requirement (OK or MISSING, with the
 scripts that need it), then the commands that install whatever is missing. Exit 0 when
-nothing is missing, 1 otherwise. ffmpeg is only needed for films and never fails the check.
+nothing is missing, 1 otherwise. ffmpeg is only needed for films and Blender only for
+mockups of real objects; neither fails the check.
 
 Installing a skill with `npx skills add` copies its files only: it never runs pip,
 so a fresh install fails here until the commands it prints have been run.
@@ -18,10 +19,10 @@ import argparse, importlib.util, json, os, shutil, sys
 PACKAGES = [
     ('playwright', 'playwright', 'layout_check, system_check, text_contrast, hover_contrast, claims_check, '
                                  'direction_board, logo_inspect, place_logo, audit_pdf, share_package, motion_curve, motion_read, '
-                                 'single_file, book_text, template_check, look_check, category_scan, logo_sizes'),
-    ('cv2', 'opencv-python', 'place_logo, audit_pdf, motion_read, logo_sizes'),
-    ('numpy', 'numpy', 'logo_inspect, place_logo, hover_contrast, motion_read, single_file, film_check, logo_sizes'),
-    ('PIL', 'pillow', 'logo_inspect, deck_compare, hover_contrast, motion_read, single_file, book_text, category_scan, film_check, logo_sizes'),
+                                 'single_file, book_text, template_check, look_check, category_scan, logo_sizes, illustration_check, reference_check'),
+    ('cv2', 'opencv-python', 'place_logo, audit_pdf, motion_read, logo_sizes, mockup_3d'),
+    ('numpy', 'numpy', 'logo_inspect, place_logo, hover_contrast, motion_read, single_file, film_check, logo_sizes, illustration_check, reference_check'),
+    ('PIL', 'pillow', 'logo_inspect, deck_compare, hover_contrast, motion_read, single_file, book_text, category_scan, film_check, logo_sizes, illustration_check, reference_check'),
     ('markdown', 'markdown', 'audit_pdf'),
 ]
 # (command, the package it comes in, scripts that need it)
@@ -32,6 +33,8 @@ TOOLS = [
 OPTIONAL = [
     ('ffmpeg', 'ffmpeg', 'film_check: only for a brand that makes films'),
 ]
+# modules that come with Blender, for mockup_3d only: it is large, so it is named and never asked for here
+INSIDE_BLENDER = ('bpy', 'bmesh', 'bpy_extras', 'mathutils')
 
 
 def missing_packages(packages):
@@ -81,6 +84,11 @@ def main():
         print(f'{state}  {cmd} from {package}  (used by {used})')
     for cmd, package, used in OPTIONAL:
         print(f'{"OK     " if shutil.which(cmd) else "MISSING"}  {cmd}  (used by {used})' + ('' if shutil.which(cmd) else f'. When it is needed: {tool_command(package)}'))
+
+    import mockup_3d
+    blender = mockup_3d.engine(None)
+    print(f'{"OK     " if blender else "MISSING"}  Blender  (used by mockup_3d: only for a mockup of a box, a mug or a card)'
+          + ('' if blender else '. When it is needed: https://www.blender.org/download/, free, several hundred megabytes'))
 
     commands = []
     if pk:

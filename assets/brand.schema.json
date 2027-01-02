@@ -658,6 +658,245 @@
               }
             }
           }
+        },
+        "constants": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "four to six things every picture has in common, each a sentence a prompt or a photographer can use"
+        },
+        "varies": {
+          "type": "array",
+          "description": "what is different in every picture; image_gen.py asks for each of them in a job's scene",
+          "items": {
+            "type": "object",
+            "required": [
+              "what"
+            ],
+            "properties": {
+              "what": {
+                "type": "string",
+                "description": "e.g. task, product, place"
+              },
+              "examples": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "from the brand's own work"
+              }
+            }
+          }
+        }
+      }
+    },
+    "illustration": {
+      "type": "object",
+      "description": "the illustration style in numbers; illustration_check.py --measure writes it from the picked sample and compares every drawing with it",
+      "properties": {
+        "used": {
+          "type": "boolean",
+          "description": "false when the brand decided against illustration"
+        },
+        "canvas": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "sizes a drawing may have, in drawing units, e.g. \"480 320\"; all drawings are made at one scale"
+        },
+        "lines": {
+          "type": "object",
+          "properties": {
+            "widths": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                ]
+              },
+              "description": "line weights; a pair is a range; empty means no lines"
+            },
+            "cap": {
+              "enum": [
+                "butt",
+                "round",
+                "square"
+              ]
+            },
+            "join": {
+              "enum": [
+                "miter",
+                "round",
+                "bevel"
+              ]
+            }
+          }
+        },
+        "colors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "hex"
+            ],
+            "properties": {
+              "hex": {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              },
+              "role": {
+                "type": "string"
+              },
+              "share": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "smallest and largest part of the picture it may cover, 0 to 1"
+              },
+              "measured": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "description": "the part it covers in the sample"
+              }
+            }
+          }
+        },
+        "radii": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            ]
+          },
+          "description": "corner radii of rectangles; 0 is square"
+        },
+        "gradients": {
+          "type": "boolean"
+        },
+        "transparency": {
+          "type": "boolean"
+        },
+        "effects": {
+          "type": "boolean"
+        },
+        "text": {
+          "type": "boolean"
+        },
+        "pictures": {
+          "type": "boolean"
+        },
+        "never": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "what the style never shows, in words; gone through by eye"
+        },
+        "sample": {
+          "type": "string",
+          "description": "path of the picked sample"
+        }
+      }
+    },
+    "references": {
+      "type": "array",
+      "description": "pictures and pages somebody showed as an example; for the work, never printed in the book; reference_check.py reads it",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "took",
+          "left"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string",
+            "description": "the picture, relative to brand.json"
+          },
+          "address": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "description": "who showed it"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "took": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "the idea, in words that fit any brand"
+          },
+          "left": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "what makes it that piece and no other"
+          },
+          "words": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "its slogans and names; they never stand in the book"
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "pages of the book drawn after it (data-page)"
+          },
+          "compared": {
+            "type": "object",
+            "properties": {
+              "by": {
+                "type": "string"
+              },
+              "date": {
+                "type": "string",
+                "format": "date"
+              },
+              "result": {
+                "type": "string"
+              }
+            }
+          }
         }
       }
     },

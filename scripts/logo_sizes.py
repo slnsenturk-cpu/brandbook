@@ -21,18 +21,23 @@ Also measured:
   thinnest line and narrowest gap, as a share of the height, to work out a size for print, embroidery or a stamp
   the round frame  profile pictures are cut to a circle. For a square file: how much of the drawing the circle cuts
             off, and how large the drawing may be so that nothing is
+  the contrast of the drawing with its ground  3:1 is the floor (WCAG 2, as for any graphic). A file of which nothing
+            reaches it is not seen, however well its lines stay apart. When only a part stays under it and lies open
+            to the ground, that part is named and a person looks; a pale shape inside a dark one is not
 --brand  compares logo.minimum.px with the result
 Not measured: how a logo looks on a photograph, and whether white on dark looks heavier than dark on white. Both
 grounds stand side by side on the picture for that.
-Exit 0: the picture was written. Exit 1: the recorded minimum is smaller than what holds, or a square file loses part
-of its drawing in the circle. Exit 2: nothing could be read.
+Exit 0: the picture was written. Exit 1: the recorded minimum is smaller than what holds, a square file loses part
+of its drawing in the circle, or a file cannot be seen on its ground. Exit 2: nothing could be read.
 """
 import argparse, base64, io, json, os, re, sys
 
 LABELS = {'title': 'The logo at its real sizes', 'note': 'Drawn at true pixel height, then enlarged without smoothing',
           'holds': 'lines stay apart', 'closes': 'lines run together', 'fades': 'lines fade', 'true': 'True size',
-          'file': 'The file as it is', 'circle': 'The same file in a round frame', 'fits': 'Largest size that fits'}
+          'file': 'The file as it is', 'circle': 'The same file in a round frame', 'fits': 'Largest size that fits',
+          'unseen': 'Cannot be told from its ground'}
 SPAN = range(8, 97)
+FLOOR = 3.0        # logo colors against their ground, references/standards.md
 
 
 def shots(items, heights):
@@ -67,6 +72,31 @@ def ink(a):
         d = np.abs(a[:, :, :3] - corners[0, :3]).max(axis=2)
         return d / max(d.max(), 1)
     return a[:, :, 3] / 255
+
+
+def against(a, ground):
+    """(contrast of the best part of the drawing with the ground, share that reaches the floor, share that does not and
+    lies open to the ground). A file that brings its own ground is measured against that one."""
+    import cv2
+    import numpy as np
+
+    def light(c):
+        c = c / 255
+        return (np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4) * [.2126, .7152, .0722]).sum(axis=-1)
+    corners = np.array([a[0, 0], a[0, -1], a[-1, 0], a[-1, -1]])
+    own = (corners[:, 3] > 250).all() and np.ptp(corners[:, :3], axis=0).max() < 12
+    under = np.array([int(ground[i:i + 2], 16) for i in (1, 3, 5)], float)      # seen wherever the file is empty
+    part = a[:, :, 3:] / 255
+    g, d = light(corners[0, :3] if own else under), light(a[:, :, :3] * part + under * (1 - part))
+    ratio = (np.maximum(g, d) + .05) / (np.minimum(g, d) + .05)
+    m = (ink(a) > .5).astype('uint8')
+    inner = cv2.erode(m, np.ones((3, 3), 'uint8')) > 0      # the smoothed edge is a mix with the ground, not a color
+    inner = inner if inner.any() else m > 0
+    pale = inner & (ratio < FLOOR)
+    n, label = cv2.connectedComponents(pale.astype('uint8'))
+    rim = cv2.dilate((m == 0).astype('uint8'), np.ones((7, 7), 'uint8')) > 0
+    open_ = np.isin(label, np.setdiff1d(np.unique(label[rim & pale]), [0]))
+    return float(np.percentile(ratio[inner], 98)), 1 - float(pale.sum() / inner.sum()), float(open_.sum() / inner.sum())
 
 
 def openings(big):
@@ -153,7 +183,7 @@ def sheet(items, pics, rows, heights, lab, path):
     from PIL import Image
 
     def url(a, n=None):
-        im = Image.fromarray(a.astype('uint8'), 'RGBA')
+        im = Image.fromarray(a.astype('uint8'))      # four channels: RGBA
         im = im.resize((im.width * n, im.height * n), 0) if n else im
         f = io.BytesIO()
         im.save(f, 'PNG')
@@ -166,6 +196,7 @@ def sheet(items, pics, rows, heights, lab, path):
         wide = r['aspect'] > 1.6
         size = 96 if wide else 192
         cells = ''
+        unseen = f' <span class="bad">{lab["unseen"]}</span>' if r['unseen'] else ''
         for h in heights:
             v = r['at'][h]
             n = max(1, size // h)
@@ -173,7 +204,7 @@ def sheet(items, pics, rows, heights, lab, path):
             cells += (f'<figure><div class="g c" style="background:{ground};min-width:{size + 34}px;height:{size + 34}px"><img src="{img}"></div><figcaption><b>{h} px</b> '
                       f'<span class="{"" if v == "holds" else "bad"}">{lab[v]}</span></figcaption></figure>')
         small = ''.join(f'<img src="{url(pics[i][h])}" title="{h}">' for h in heights)
-        body += (f'<section><h2>{os.path.basename(file)}</h2><div class="row">{cells}</div><div class="row end"><figure><div class="g t" style="background:{ground}">{small}</div>'
+        body += (f'<section><h2>{os.path.basename(file)}{unseen}</h2><div class="row">{cells}</div><div class="row end"><figure><div class="g t" style="background:{ground}">{small}</div>'
                  f'<figcaption>{lab["true"]}</figcaption></figure>')
         if r.get('circle'):
             cut, fit, now = r['circle']
@@ -232,11 +263,20 @@ def main():
         low = held[0] if held else None
         line, gap = thin(big > .5), min((float(o[0]) for o in rooms), default=None)
         c = circle(big)
-        rows.append({'aspect': big.shape[1] / big.shape[0], 'at': at, 'circle': c})
+        best, clear, lost = against(pics[i][1024], ground)
+        unseen = clear < .02
+        rows.append({'aspect': big.shape[1] / big.shape[0], 'at': at, 'circle': c, 'unseen': unseen})
         res.append({'file': f, 'ground': ground, 'smallest_px': low, 'at': {str(h): at[h] for h in a.heights}, 'thinnest_line': line, 'narrowest_gap': gap,
-                    'circle': {'cut': c[0], 'fits': c[1]} if c else None})
-        smallest.append(low)
+                    'circle': {'cut': c[0], 'fits': c[1]} if c else None,
+                    'contrast': round(best, 2), 'seen': not unseen, 'lost': round(lost, 3)})
+        if not unseen:
+            smallest.append(low)
         print(f'{f} on {ground}')
+        if unseen:
+            bad += 1
+            print(f'  NOT SEEN  the drawing reaches {int(best * 100) / 100:.2f}:1 against its ground, the floor is {FLOOR:g}:1. What follows is about its lines only')
+        elif lost > .02:
+            print(f'  {100 * lost:.0f}% of the drawing is under {FLOOR:g}:1 against its ground and lies open to it: look whether the logo is still whole')
         print('  ' + ', '.join(f'{h} px {LABELS[at[h]]}' for h in a.heights))
         print(f'  holds from {low} px' + ('. That is smaller than a browser tab shows it: the openings stay open, look whether the shape is still itself' if low < 16 else '') if low else f'  does not hold at any height up to {SPAN[-1]} px')
         if line:
@@ -254,14 +294,16 @@ def main():
     sheet(items, pics, rows, a.heights, lab, a.out)
     if a.brand:
         rec = (((json.load(open(a.brand, encoding='utf-8')).get('logo') or {}).get('minimum')) or {}).get('px')
-        need = None if None in smallest else max(smallest)
+        need = None if None in smallest or not smallest else max(smallest)
         if rec is None:
             print('logo.minimum.px is not recorded yet')
+        elif not smallest:
+            print('logo.minimum.px is not compared: no file can be seen on its ground')
         elif need is None or rec < need:
             bad += 1
             print(f'NOT AS RECORDED  logo.minimum.px is {rec}, and the files hold from {need or "no height measured"}{" px" if need else ""}')
         else:
-            print(f'logo.minimum.px is {rec}: every file holds there')
+            print(f'logo.minimum.px is {rec}: every file ' + ('' if len(smallest) == len(res) else 'that can be seen ') + 'holds there')
     if a.json:
         json.dump(res, open(a.json, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
     print(f'wrote {a.out}: look at it before a number goes into the book')

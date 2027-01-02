@@ -60,12 +60,16 @@ python scripts/text_contrast.py guidelines.html --brand brand.json --md check/co
 python scripts/hover_contrast.py guidelines.html --brand brand.json --strips check/hover --md check/hover.md
 python scripts/chart_check.py guidelines.html --brand brand.json --md check/charts.md
 python scripts/icon_check.py icons/ --md check/icons.md
+python scripts/illustration_check.py illustrations/ --brand brand.json --sheet check/illustrations.png --md check/illustrations.md   # when there are drawings
+python scripts/reference_check.py brand.json guidelines.html --sheet check/references.png --md check/references.md   # when somebody showed references; --final before delivery
 python scripts/film_check.py check film.mp4 --brand brand.json --captions film.vtt   # when there is a film
 ```
 
 `look_check.py` asks and does not grade: every look it lists is taken out, or gets its reason in `looks` in `brand.json`.
 
 Mark example copy in the book's pages with `data-copy` so `claims_check.py` reads it; it reads every embedded mockup whole, menus and hidden panels included. With nothing marked and nothing embedded it exits 2: the figures were not checked. Copy that is knowingly not yet published carries `data-placeholder` and a visible "Placeholder" label. A value used outside the system on purpose (a wrong-use demo, a reproduced third-party page) sits inside `data-off-system`. A component measure kept outside the spacing scale is a named token in `tokens.css` (or listed in `brand.json` `spacing.componentTokens`); `system_check.py` lists those apart instead of failing them. It also fails when the cover, footers and separators state more than one version (`--version-in` names where else to read), and when a custom property name is declared as two kinds of value. Both rendering checks read each embedded page (an iframe with a local src) once at its own size. `text_contrast.py` measures every rendered text over its real ground against `color.contrast` and `color.never`; text over an image or a gradient is listed as not measured, never guessed. `hover_contrast.py` steps every hover and focus transition from 0% to 100%, one step per display frame at 60 Hz, and measures each character from pixels, so a label that breaks up between two passing end states fails; look at the strip it writes for each failure. A change drawn by a script or landing at once has no steps: it is listed, so look at those by hand. Run it again with `--reduced` when the book states a reduced-motion rule. `rules_check.py` fails when a page prints a recorded rule with an addition the record lacks, or when a stylesheet declares a recorded token at the root with another value. A chart color decided outside the slots is recorded in `color.chart.<ground>.exceptions` with a name and a hex; `chart_check.py` then passes it and notes each use.
+
+`layout_check.py` loads pictures that wait for the reader to scroll before it measures, and names a picture that does not load. It measures letters at the size they are drawn, so a book that shows its pages scaled down is read correctly.
 
 Before delivery, have the book read by somebody who did not make it (`../audit/fresh-eyes.md`), then audit the finished book with Mode 2 and build the audit PDF. Deliver only when no blocker or major is left open without the person's decision.
 

@@ -20,7 +20,11 @@ Reads the data attributes the page template uses:
                    compared with every other line on the page, letters only (the empty part of a line box
                    does not count). Not reported: text inside a wrong-use tile (.tile.wrong, [data-wrong]) or
                    data-off-system, text under 20% opacity, text a solid element covers, the same words
-                   printed twice in one place (a glow, a shadow), and anything inside data-overlap-ok
+                   printed twice in one place (a glow, a shadow), and anything inside data-overlap-ok.
+                   Letters are measured at the size they are drawn, also on a page that is shown scaled
+Pictures that load only when somebody scrolls to them (loading="lazy") are loaded before anything is measured,
+because a picture pushes what is under it. A picture that does not load is named: the page around it was
+measured without it. Pictures that a script puts in while scrolling are not seen.
 Also: any element overflowing its page horizontally, and text overflowing its box. The overflow rule
 measures what is visible: an element clipped by an ancestor inside the page (overflow hidden or clip,
 a detail crop, a drawing cut by its frame) is not reported.
@@ -33,6 +37,20 @@ Exit 0: no failures. Exit 1: failures. Exit 2: no page found, nothing was checke
 Install: pip install playwright && python -m playwright install chromium
 """
 import argparse, json, os, sys
+
+# loads every picture and embedded page that waits for the reader to scroll, and waits for them
+PICTURES_JS = r"""
+async (ms) => {
+  const late = [...document.querySelectorAll('img[loading="lazy"], iframe[loading="lazy"]')];
+  const waits = late.filter(e => e.tagName === 'IFRAME').map(e => new Promise(ok => e.addEventListener('load', ok)));
+  late.forEach(e => { e.loading = 'eager'; });
+  const pics = [...document.images].filter(i => i.getAttribute('src') || i.srcset);
+  pics.filter(i => !i.complete).forEach(i => waits.push(new Promise(ok => { i.addEventListener('load', ok); i.addEventListener('error', ok); })));
+  await Promise.race([Promise.all(waits), new Promise(ok => setTimeout(ok, ms))]);
+  const missing = pics.filter(i => !i.complete || !i.naturalWidth).map(i => (i.getAttribute('src') || i.srcset).slice(0, 80));
+  return {pictures: pics.length, late: late.length, missing};
+}
+"""
 
 JS = r"""
 (cfg) => {
@@ -58,6 +76,18 @@ JS = r"""
     for (let a = el; a && a.nodeType === 1; a = a.parentElement) o *= parseFloat(getComputedStyle(a).opacity);
     return o;
   };
+  // how much smaller or larger the element is drawn than its font size says: a book that shows its pages
+  // scaled down (transform, scale, zoom), or text inside a scaled SVG. The height only
+  const scaled = el => {
+    if (el.ownerSVGElement && el.getScreenCTM) { const m = el.getScreenCTM(); if (m) return Math.hypot(m.c, m.d); }
+    let s = el.currentCSSZoom || 1;
+    for (let a = el; a && a.nodeType === 1; a = a.parentElement) {
+      const c = getComputedStyle(a);
+      if (c.transform !== 'none') { const m = new DOMMatrix(c.transform); s *= Math.hypot(m.c, m.d); }
+      if (c.scale && c.scale !== 'none') { const v = c.scale.split(' '); s *= Math.abs(parseFloat(v[1] || v[0])); }
+    }
+    return s;
+  };
   // every printed line of text on a page: [left, top, right, bottom, element, words]; the box is cut to
   // the height of the letters, and to every ancestor that clips
   const linesOf = page => {
@@ -68,7 +98,7 @@ JS = r"""
       if (!t || !el || el.closest('script, style, noscript, title, desc, [data-off-system], [data-wrong], .tile.wrong, [data-overlap-ok]')) continue;
       const cs = getComputedStyle(el);
       if (cs.visibility === 'hidden' || cs.display === 'none' || seen(el) < 0.2) continue;
-      const range = document.createRange();
+      const range = document.createRange(), letters = parseFloat(cs.fontSize) * 0.8 * scaled(el);
       range.selectNodeContents(n);
       const clips = [];
       for (let a = el; a && a !== page.parentElement; a = a.parentElement) {
@@ -76,8 +106,8 @@ JS = r"""
         if (c.overflowX !== 'visible' || c.overflowY !== 'visible') clips.push(r(a));
       }
       for (const b of range.getClientRects()) {
-        if (b.width < 4 || b.height < 6) continue;
-        const h = Math.min(b.height, parseFloat(cs.fontSize) * 0.8), y = b.top + (b.height - h) / 2;
+        if (b.width < 4 || b.height < 4) continue;
+        const h = Math.min(b.height, letters), y = b.top + (b.height - h) / 2;
         const box = [b.left, y, b.right, y + h];
         clips.forEach(c => { box[0] = Math.max(box[0], c.left); box[1] = Math.max(box[1], c.top);
                              box[2] = Math.min(box[2], c.right); box[3] = Math.min(box[3], c.bottom); });
@@ -224,9 +254,10 @@ def main():
             # 'load', as system_check.py: a book with looping media or live embeds never goes network-idle
             pg.goto(url, wait_until='load', timeout=180000)
             pg.evaluate('document.fonts && document.fonts.ready')
+            pics = pg.evaluate(PICTURES_JS, 20000)
             pg.wait_for_timeout(1500)
             res = pg.evaluate(JS, {'leadMax': lead_max, 'sel': a.pages})
-            report[w] = res
+            report[w] = dict(res, pictures=pics)
             if not res['pages']:
                 empty.append(w)
                 print(f"\n{w} px: NOT RUN: the selector {a.pages!r} found no page in {a.html}")
@@ -237,7 +268,10 @@ def main():
             print(f"\n{w} px: {res['pages']} pages, {len(res['failures'])} failures")
             print(f"  read: {rd['lead']} data-lead (rule 1), {rd['zone']} data-zone (rule 2), "
                   f"{rd['callout']} data-callout (rule 3), {rd['stage']} data-stage (rule 6)")
-            print(f"  read: {rd['lines']} lines of text (overlap)")
+            print(f"  read: {rd['lines']} lines of text (overlap), {pics['pictures']} pictures"
+                  + (f", {pics['late']} of them loaded before anybody scrolled" if pics['late'] else ''))
+            if pics['missing']:
+                print(f"  did not load, measured without them: {', '.join(pics['missing'][:8])}{' …' if len(pics['missing']) > 8 else ''}")
             for k, rule in (('lead', 1), ('zone', 2), ('callout', 3), ('stage', 6)):
                 if not rd[k]:
                     print(f"  rule {rule} not checked: no data-{k} on any page")
